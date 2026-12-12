@@ -1,0 +1,13 @@
+{
+  "name": "faceconnect-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/test-local.mjs",
+    "check": "node --check supabase/examples/app.js && python -m py_compile supabase/examples/ai_server.py"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.16.3"
+  }
+}
