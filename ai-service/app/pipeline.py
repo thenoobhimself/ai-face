@@ -40,6 +40,7 @@ class Pipeline:
         self._last_voice_at = 0.0
         self._best_sim: float | None = None
         self._reannounce = threading.Event()
+        self._circle_lock = threading.Lock()
 
     def request_reannounce(self) -> None:
         """A new app client connected: announce again who is in view (done in the face thread)."""
@@ -75,6 +76,7 @@ class Pipeline:
                       "frame_age_ms": round(age * 1000) if age is not None else None},
             "face": {"recognizer": getattr(self.face, "name", "none"),
                      "known": getattr(self.face, "known_count", 0)},
+            "circle": getattr(self.circle, "summary", lambda: {})() if hasattr(self.circle, "invalidate") else {"provider": "local"},
             "voice": {"recognizer": getattr(self.voice, "name", "none"),
                       "known": getattr(self.voice, "known_count", 0),
                       "wearer": bool(getattr(self.voice, "has_wearer", False)),
@@ -86,6 +88,15 @@ class Pipeline:
 
     # ------------------------------------------------------------------ circle
     def reload_circle(self) -> None:
+        with self._circle_lock:  # circle-watch thread and enrollment requests
+            self._reload_circle()
+
+    def request_circle_reload(self) -> None:
+        """Right after an enrollment: fetch the circle again now (in a background thread)."""
+        getattr(self.circle, "invalidate", lambda: None)()
+        threading.Thread(target=self.reload_circle, name="circle-reload", daemon=True).start()
+
+    def _reload_circle(self) -> None:
         revision = self.circle.revision()
         if revision == self._revision:
             return

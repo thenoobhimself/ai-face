@@ -10,6 +10,8 @@ pydantic-settings==2.16.4
 av==19.1.0                       # PyAV: RTSP / file / webcam+mic decoding (FFmpeg bundled)
 numpy==2.2.6
 opencv-python-headless==5.1.0.95
+python-multipart==0.0.34         # /ai/enroll uploads (in memory)
+cryptography==51.0.1             # AES-256-GCM template encryption (CIRCLE_PROVIDER=supabase)
 
 # --- Vision core (InsightFace buffalo_l models run with onnxruntime, see app/recognizers/onnx_face.py)
 onnxruntime==1.32.0

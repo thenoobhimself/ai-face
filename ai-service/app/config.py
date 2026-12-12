@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]  # ai-service/
@@ -85,8 +86,25 @@ class Settings(BaseSettings):
     dummy_person_ids: str = "p_demo_sami,p_demo_lina,p_demo_karim"
 
     # --- Circle (enrolled embeddings) -------------------------------------------
+    # local: data/circle.json filled by scripts/enroll_local.py (current demo, default)
+    # supabase: the owner's consented circle (get_circle_templates), encrypted templates
+    circle_provider: Literal["local", "supabase"] = "local"
     circle_path: Path = ROOT / "data" / "circle.json"  # biometric data: git-ignored
     circle_reload_s: float = 5.0  # the file is re-read when it changes (enrollment, removal)
+
+    # --- Supabase (CIRCLE_PROVIDER=supabase, and the /ai/enroll endpoints) ----------
+    supabase_url: str = ""
+    supabase_service_role_key: SecretStr = SecretStr("")  # server only: bypasses RLS
+    # AES-256-GCM key for templates, base64 of 32 random bytes. Kept OUT of Supabase.
+    embedding_key: SecretStr = SecretStr("")
+    embedding_key_id: int = 1
+    owner_id: str = ""  # hackathon: auth uid of the single demo owner whose circle is loaded
+    circle_refresh_s: float = 10.0  # Supabase circle refresh (revocations seen within this delay)
+    circle_stale_max_s: float = 120.0  # Supabase unreachable this long -> circle emptied
+    # Enrollment uploads (kept in memory, never written to disk)
+    enroll_max_photos: int = 5
+    enroll_max_photo_mb: float = 8.0
+    enroll_max_audio_mb: float = 10.0
 
     @property
     def dummy_ids(self) -> list[str]:

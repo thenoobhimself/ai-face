@@ -44,6 +44,38 @@ camera/RTSP/webcam+mic ──PyAV──► media reader ─┬─ latest frame �
 - `confidence`: same readable scale for face and voice: 0.5 = similarity exactly at the
   threshold, 1.0 = similarity ≥ 0.75. The app applies its own sensitivity filter on top.
 
+## Circle from Supabase (`CIRCLE_PROVIDER=supabase`)
+
+The default (`local`) reads `data/circle.json` (current demo). With `supabase` the service
+loads the consented circle of `OWNER_ID` through `get_circle_templates` (service role) and
+enables the enrollment endpoints used by the web join flow.
+
+| Variable | |
+| --- | --- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | server only (bypasses RLS) |
+| `EMBEDDING_KEY` | AES-256 key, base64 of 32 bytes: `python -c "import base64,os; print(base64.b64encode(os.urandom(32)).decode())"`. Same value on every server; never in Supabase or git |
+| `OWNER_ID` | auth uid of the demo owner |
+
+- Templates: AES-256-GCM envelope `FC1 | key_id | nonce | ciphertext+tag`, associated data =
+  owner, member (or wearer), modality, model, dim: a ciphertext moved to another row does not
+  decrypt. Face = one 512-d vector per accepted photo; voice = one 192-d vector. Decrypted in
+  memory only (`app/crypto.py`).
+- Refresh every `CIRCLE_REFRESH_S` (10 s) and right after an enrollment: a new guest is
+  recognized within seconds, a revoked one disappears at the next refresh. Supabase down for
+  `CIRCLE_STALE_MAX_S` (120 s) -> circle emptied (fail closed).
+- `/ai/health` → `circle`: provider, counts, last error (no ids).
+
+### Enrollment endpoints (multipart, in memory, nothing logged or written)
+
+| Endpoint | Form fields | Success | Errors |
+| --- | --- | --- | --- |
+| `POST /ai/enroll/face` | `ticket`, `photos` (1-5 images, ≤ 8 MB each) | `{ok, accepted, photos:[{index, ok, reasons}]}` | 422 `not_enough_good_photos` (+ per-photo `reasons`: `no_face`, `several_faces`, `too_small`, `not_visible`, `blurry`, `head_turned`, `different_person`, `unreadable`), 400 `invalid_or_expired_ticket` / `wrong_ticket_type`, 403 `consent_required` |
+| `POST /ai/enroll/voice` | `ticket`, `audio` (webm/ogg/mp4/wav, ≤ 10 MB) | `{ok}` | 422 `voice_rejected` + `reason` (`too_short`, `too_noisy`, `clipping`, `several_speakers`, `invalid_audio`), 400, 403 |
+
+Quality is checked **before** the ticket is validated: a rejected upload can be retaken with
+the same single-use ticket. A wearer ticket (`member_id = null`) saves the wearer voice.
+With `CIRCLE_PROVIDER=local` both endpoints answer 503.
+
 ## Run locally on Windows (webcam + microphone)
 
 Python 3.11 to 3.13. From `ai-service\` in PowerShell:

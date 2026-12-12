@@ -125,3 +125,128 @@ class LocalJsonProvider:
 
     def remove(self, person_id: str) -> None:
         self._update(lambda data: data["people"].pop(person_id, None))
+
+
+class SupabaseProvider:
+    """The owner's consented circle from Supabase (get_circle_templates, service role).
+
+    - Templates are decrypted in memory (AES-GCM, app/crypto.py) and never written to disk.
+    - Refreshed every CIRCLE_REFRESH_S (from the pipeline's circle-watch thread) and right
+      after an enrollment (`invalidate()`), so a new guest is recognized within seconds and a
+      revoked one disappears at the next refresh (get_circle_templates only returns active,
+      consented members).
+    - Fail closed: if Supabase cannot be reached for CIRCLE_STALE_MAX_S, the circle is
+      emptied (a revocation must not be ignored because the network is down).
+    - Single owner for the hackathon: OWNER_ID (auth uid of the demo account).
+    """
+
+    def __init__(self, rpc, cipher, owner_id: str, refresh_s: float = 10.0, stale_max_s: float = 120.0,
+                 clock=None):
+        import time as _time
+
+        self._rpc, self._cipher, self.owner_id = rpc, cipher, owner_id
+        self._refresh_s, self._stale_max_s = refresh_s, stale_max_s
+        self._clock = clock or _time.monotonic
+        self._lock = threading.Lock()
+        self._known: dict[str, dict[str, np.ndarray]] = {"face": {}, "voice": {}}
+        self._wearer: np.ndarray | None = None
+        self._revision: object = None
+        self._fetched_at: float | None = None  # last successful fetch
+        self._tried_at: float | None = None
+        self._dirty = True
+        self.face_model_name: str | None = None  # set by main.py (analyzer.model_name)
+        self.voice_model_name: str | None = None
+        self.last_error: str | None = None
+
+    # ------------------------------------------------------------- CircleProvider
+    def get_known(self, modality: Modality) -> dict[str, np.ndarray]:
+        with self._lock:
+            return dict(self._known[modality])
+
+    def get_wearer(self) -> np.ndarray | None:
+        with self._lock:
+            return self._wearer
+
+    def face_model(self) -> str | None:
+        return None  # filtered per row in refresh(): other models are ignored
+
+    def revision(self) -> object:
+        now = self._clock()
+        due = self._tried_at is None or now - self._tried_at >= self._refresh_s
+        if self._dirty or due:
+            self.refresh()
+        return self._revision
+
+    def invalidate(self) -> None:
+        """Next revision() fetches again (call after an enrollment)."""
+        self._dirty = True
+
+    # ------------------------------------------------------------- loading
+    def _decrypt_rows(self, modality: str, rows: list[dict], expected_model: str | None):
+        from app.crypto import TemplateCryptoError, associated_data, from_bytea
+
+        known: dict[str, np.ndarray] = {}
+        wearer = None
+        skipped = 0
+        for row in rows:
+            if expected_model and row.get("model") != expected_model:
+                skipped += 1
+                continue
+            member_id = row.get("member_id")
+            aad = associated_data(self.owner_id, member_id, modality, row["model"], int(row["dim"]))
+            try:
+                vectors = self._cipher.decrypt(from_bytea(row["embedding_enc"]), aad, int(row["dim"]))
+            except TemplateCryptoError:
+                skipped += 1  # wrong key / tampered / foreign row: never used
+                continue
+            if row.get("is_wearer"):
+                wearer = vectors[0]
+            elif member_id:
+                known[member_id] = vectors if modality == "face" else vectors[0]
+        return known, wearer, skipped
+
+    def refresh(self) -> bool:
+        import hashlib
+        import logging
+
+        log = logging.getLogger(__name__)
+        self._tried_at = self._clock()
+        self._dirty = False
+        try:
+            face_rows = self._rpc.call("get_circle_templates", {"owner_id": self.owner_id, "modality": "face"})
+            voice_rows = self._rpc.call("get_circle_templates", {"owner_id": self.owner_id, "modality": "voice"})
+        except Exception as error:  # noqa: BLE001 (network / Supabase down)
+            code = getattr(error, "code", type(error).__name__)
+            if code != self.last_error:
+                log.warning("Circle refresh from Supabase failed (%s): keeping the previous circle", code)
+            self.last_error = code
+            stale = self._fetched_at is None or self._tried_at - self._fetched_at >= self._stale_max_s
+            if stale and (self._known["face"] or self._known["voice"] or self._wearer is not None):
+                log.warning("Supabase unreachable for too long: circle cleared (fail closed)")
+                with self._lock:
+                    self._known, self._wearer = {"face": {}, "voice": {}}, None
+                self._revision = ("cleared", self._tried_at)
+            return False
+        self.last_error = None
+        face, _, skipped_f = self._decrypt_rows("face", face_rows or [], self.face_model_name)
+        voice, wearer, skipped_v = self._decrypt_rows("voice", voice_rows or [], self.voice_model_name)
+        if skipped_f or skipped_v:
+            log.warning("Circle: %d template(s) skipped (other model or not decryptable)", skipped_f + skipped_v)
+        # Revision = digest of what was loaded: unchanged circle -> no recognizer reload.
+        digest = hashlib.sha256()
+        for modality, rows in (("face", face_rows or []), ("voice", voice_rows or [])):
+            for row in sorted(rows, key=lambda r: (str(r.get("member_id")), r.get("model", ""))):
+                digest.update(f"{modality}|{row.get('member_id')}|{row.get('model')}|".encode())
+                digest.update(str(row.get("embedding_enc")).encode())
+        with self._lock:
+            self._known, self._wearer = {"face": face, "voice": voice}, wearer
+        self._revision = digest.hexdigest()
+        self._fetched_at = self._tried_at
+        return True
+
+    def summary(self) -> dict:
+        """Counts only (safe for /ai/health)."""
+        with self._lock:
+            return {"provider": "supabase", "with_face": len(self._known["face"]),
+                    "with_voice": len(self._known["voice"]), "wearer_voice": self._wearer is not None,
+                    "last_error": self.last_error}
