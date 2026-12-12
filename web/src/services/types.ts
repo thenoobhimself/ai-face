@@ -83,12 +83,20 @@ export interface AcceptInvitationInput {
    * Never persisted client-side, never stored raw server-side.
    */
   photos: Blob[]
+  /** Guest also agreed to voice recognition (separate, explicit box). Default false. */
+  allowVoice?: boolean
 }
 
 export interface AcceptInvitationResult {
   memberId: string
   /** Lets the guest withdraw consent later (revoke_consent) without an account. */
   revokeCode: string
+  /**
+   * Supabase only: single-use, 30-min tickets for POST /ai/enroll/face|voice.
+   * Kept in memory, never logged or stored.
+   */
+  faceTicket?: string
+  voiceTicket?: string
 }
 
 export type Sensitivity = 'low' | 'medium' | 'high'

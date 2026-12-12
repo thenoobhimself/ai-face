@@ -44,7 +44,7 @@ src/
     demo.ts             Demo credentials / seeded person_ids (mock only)
     container.ts        Picks the adapter from VITE_DATA_ADAPTER (the only file that knows)
     mock/               localStorage adapter (phases 1-4)
-    supabase/           (later) Supabase adapter, same interfaces
+    supabase/           Supabase adapter (VITE_DATA_ADAPTER=supabase), same interfaces
   features/<name>/      auth, live, circle, invite, join, settings
     components/         Screens + feature components
     hooks/              Feature hooks (useWhepPlayer, useAiEvents... in live)
@@ -71,8 +71,14 @@ src/
   `DATABASE_TEAM_BRIEF.md` is final.
 - Adapters throw `ServiceError(code)`. The UI shows `t.errors.service[code]`, never raw
   backend messages. Adding a code means adding its French message.
-- Adding the Supabase adapter: create `src/services/supabase/` implementing `Services`, add the
-  case in `container.ts`, set `VITE_DATA_ADAPTER=supabase`. No UI change.
+- **Supabase adapter** (`services/supabase/`, `VITE_DATA_ADAPTER=supabase` + `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_ANON_KEY`): RPC names/payloads from `../supabase/API.md` (backend = source of
+    truth, no schema change). `CircleMember.id` = `circle_members.id` = AI `person_id`; colour =
+    `defaultSignatureColor(id)`; settings in `profiles.settings`; revoked members hidden.
+    `get_invitation` `{valid:false}` -> `invitation_expired`. Sign-up without session (email
+    confirmation on) -> `email_not_confirmed`. `acceptInvitation` returns `faceTicket` /
+    `voiceTicket` (memory only). `CONSENT_VERSION` must equal the backend's supported version
+    (`2026-12-12.v1`, tested).
 - Mock rules mirror the backend: invitations are single-use, expire after 48h, `expired` is
   derived (never stored); photos are counted, never stored.
 

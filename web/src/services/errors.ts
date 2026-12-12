@@ -6,6 +6,7 @@ export type ServiceErrorCode =
   | 'unauthenticated'
   | 'invalid_credentials'
   | 'email_taken'
+  | 'email_not_confirmed'
   | 'not_found'
   | 'invitation_expired'
   | 'invitation_used'

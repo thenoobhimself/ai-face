@@ -353,6 +353,8 @@ export const fr = {
       unauthenticated: 'Tu dois te connecter.',
       invalid_credentials: 'E-mail ou mot de passe incorrect.',
       email_taken: 'Un compte existe déjà avec cet e-mail.',
+      email_not_confirmed:
+        'Confirme ton adresse e-mail avec le lien reçu par e-mail, puis connecte-toi.',
       not_found: 'Élément introuvable.',
       invitation_expired: 'Cette invitation a expiré.',
       invitation_used: 'Cette invitation a déjà été utilisée.',
