@@ -31,6 +31,9 @@ interactive users through Auth. Never push the seed to production.
 
 ## Integration
 
+Start with [the React and AI/Python integration guide](INTEGRATION.md), then use
+[API.md](API.md) for exact RPC parameter and response definitions.
+
 Use `.env.example` as a template for ignored local environment files or configure
 a secret manager. React receives only `VITE_SUPABASE_URL` and the public
 `VITE_SUPABASE_ANON_KEY`. AI receives `SUPABASE_URL` and the secret
