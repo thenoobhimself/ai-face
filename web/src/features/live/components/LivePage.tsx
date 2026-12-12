@@ -2,12 +2,13 @@ import { lazy, Suspense, useRef } from 'react'
 import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/cn'
-import { Page } from '@/shared/ui'
+import { getSpeech } from '@/shared/speech'
+import { Button, Page } from '@/shared/ui'
+import { SpeakerIcon } from '@/shared/ui/icons'
 import { isMockFaces, useFaceDetections } from '../hooks/useFaceDetections'
 import { FaceOverlay } from './FaceOverlay'
 import { LiveStatePanel } from './LiveStatePanel'
 import { useLiveSession } from './liveSessionContext'
-import { SpeakerToggle } from './SpeakerToggle'
 import { StreamStatusBadge } from './StreamStatusBadge'
 import { VoiceToasts } from './VoiceToasts'
 import { WhepVideo } from './WhepVideo'
@@ -45,6 +46,9 @@ export function LivePage() {
   const showVideo =
     devPreview || (stream !== null && (status === 'live' || status === 'reconnecting'))
   const mock = isMockFaces()
+  // Autoplay policy: speech needs one tap. Hidden once unlocked (this page), or when the
+  // user turned announcements off on purpose (the speaker toggle unlocks too).
+  const showEnableSound = getSpeech().supported && !session.audioUnlocked && session.audioEnabled
   const detections = useFaceDetections({
     enabled: showVideo || (mock && session.active),
     live: session.faces,
@@ -75,7 +79,10 @@ export function LivePage() {
       {!showVideo && (
         <div
           className={cn(
-            'fixed inset-x-0 top-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-center px-5',
+            'fixed inset-x-0 top-0 z-10 flex items-center justify-center px-5',
+            showEnableSound
+              ? 'bottom-[calc(10.5rem+env(safe-area-inset-bottom))]'
+              : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]',
             mock && 'pointer-events-none [&>*]:pointer-events-auto',
           )}
         >
@@ -85,12 +92,24 @@ export function LivePage() {
 
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] [&>*]:pointer-events-auto">
         <span>{session.active && <StreamStatusBadge status={status} overMedia />}</span>
-        <SpeakerToggle enabled={session.audioEnabled} onChange={session.setAudioEnabled} />
       </div>
 
       {session.active && (
         <div className="pointer-events-none fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] z-20 px-4">
           <VoiceToasts toasts={session.voiceToasts} />
+        </div>
+      )}
+
+      {showEnableSound && (
+        <div className="fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-5">
+          <Button
+            size="lg"
+            icon={<SpeakerIcon />}
+            onClick={session.enableSound}
+            className="w-full max-w-sm shadow-glass"
+          >
+            {t.live.enableSound}
+          </Button>
         </div>
       )}
 

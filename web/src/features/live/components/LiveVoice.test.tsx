@@ -7,7 +7,14 @@ import { renderApp, signInDemo } from '@/test/renderApp'
 const { speak } = vi.hoisted(() => ({ speak: vi.fn((_text: string) => true) }))
 vi.mock('@/shared/speech', async (importOriginal) => {
   const original = await importOriginal<typeof SpeechModule>()
-  const speech = { supported: true, speak, cancel: () => {}, unlock: () => {} }
+  const speech = {
+    supported: true,
+    speak,
+    cancel: () => {},
+    unlock: () => {},
+    isUnlocked: () => true,
+    subscribe: () => () => {},
+  }
   return { ...original, getSpeech: () => speech }
 })
 

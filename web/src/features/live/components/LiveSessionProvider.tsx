@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { useCircleMembers } from '@/features/circle/api/circle'
 import { useSettings, useUpdateSettings } from '@/features/settings/api/settings'
 import { env } from '@/shared/config/env'
@@ -57,6 +65,8 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
   const updateSettings = useUpdateSettings()
 
   const player = useWhepPlayer(active, { url: env.whepUrl })
+  const speech = getSpeech()
+  const audioUnlocked = useSyncExternalStore(speech.subscribe, speech.isUnlocked)
   useWakeLock(active)
 
   /** Face and voice of `personId` agreed: show the badge on their label for a while. */
@@ -195,14 +205,11 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     announcer.reset()
   }, [announcer, corroborator])
 
-  const setAudioEnabled = useCallback(
-    (enabled: boolean) => {
-      if (enabled) getSpeech().unlock()
-      else getSpeech().cancel()
-      updateSettings.mutate({ audioEnabled: enabled })
-    },
-    [updateSettings],
-  )
+  const enableSound = useCallback(() => {
+    getSpeech().unlock(t.live.soundOn) // audible warm-up, inside the tap handler
+    if (!settings.audioEnabled) updateSettings.mutate({ audioEnabled: true })
+    setActive(true)
+  }, [t, settings.audioEnabled, updateSettings])
 
   const value: LiveSession = {
     active,
@@ -215,9 +222,10 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     voiceToasts,
     faces,
     audioEnabled: settings.audioEnabled,
+    audioUnlocked,
+    enableSound,
     circleSize: members.length,
     getDebugStats,
-    setAudioEnabled,
   }
 
   return <LiveSessionContext value={value}>{children}</LiveSessionContext>

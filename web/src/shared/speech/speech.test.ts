@@ -10,6 +10,8 @@ describe('createAnnouncer', () => {
       speak: vi.fn(() => true),
       cancel: vi.fn(),
       unlock: vi.fn(),
+      isUnlocked: () => true,
+      subscribe: () => () => {},
     }
     const a = createAnnouncer(speech, () => now)
 
@@ -24,7 +26,17 @@ describe('createAnnouncer', () => {
 
   it('does not start the cooldown when the utterance was dropped', () => {
     const speak = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
-    const a = createAnnouncer({ supported: true, speak, cancel: vi.fn(), unlock: vi.fn() }, () => 0)
+    const a = createAnnouncer(
+      {
+        supported: true,
+        speak,
+        cancel: vi.fn(),
+        unlock: vi.fn(),
+        isUnlocked: () => true,
+        subscribe: () => () => {},
+      },
+      () => 0,
+    )
     expect(a.announce('p1', 'Sami', 60_000)).toBe(false)
     expect(a.announce('p1', 'Sami', 60_000)).toBe(true)
   })
@@ -35,5 +47,44 @@ describe('createSpeechService', () => {
     const s = createSpeechService({ synth: undefined })
     expect(s.supported).toBe(false)
     expect(s.speak('Sami')).toBe(false)
+  })
+
+  it('unlock() speaks the warm-up text once and reports the unlocked state', () => {
+    class FakeUtterance {
+      text: string
+      volume = 1
+      lang = ''
+      rate = 1
+      voice: unknown = null
+      onend: (() => void) | null = null
+      onerror: ((e: { error: string }) => void) | null = null
+      constructor(text: string) {
+        this.text = text
+      }
+    }
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
+    const spoken: FakeUtterance[] = []
+    const synth = {
+      speaking: false,
+      pending: false,
+      getVoices: () => [],
+      speak: (u: FakeUtterance) => spoken.push(u),
+      cancel: vi.fn(),
+    } as unknown as SpeechSynthesis
+    const s = createSpeechService({ synth })
+    const changed = vi.fn()
+    s.subscribe(changed)
+
+    expect(s.isUnlocked()).toBe(false)
+    s.unlock('Son activé')
+    s.unlock('Son activé')
+    expect(s.isUnlocked()).toBe(true)
+    expect(spoken.map((u) => [u.text, u.volume])).toEqual([['Son activé', 1]])
+    expect(changed).toHaveBeenCalledTimes(1)
+
+    // the browser refused it (no user gesture): locked again, the button comes back
+    spoken[0]!.onerror?.({ error: 'not-allowed' })
+    expect(s.isUnlocked()).toBe(false)
+    vi.unstubAllGlobals()
   })
 })

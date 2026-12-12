@@ -118,8 +118,11 @@ src/
 - **Speech:** `getSpeech()` (shared/speech) wraps `speechSynthesis` (fr-FR voice, max 2
   queued utterances, no-op if unsupported). `createAnnouncer` applies a per-person cooldown
   (`settings.cooldownSeconds`); `settings.audioEnabled` gates it. Speech says the name only.
+  Autoplay policy: speech needs one tap per page load. `/camera` shows "Activer le son"
+  while `!isUnlocked()` (and audio is enabled): `enableSound()` speaks "Son activé", saves
+  `audioEnabled`, starts the live. A `not-allowed` speech error locks it again.
 - **Live screen (`/camera`) is full screen:** video `object-cover` on 100dvh, with only a status
-  pill, `SpeakerToggle` and the floating nav on top. No picture → `LiveStatePanel` (glass message
+  pill and the floating nav on top (announcements on/off: Settings). No picture → `LiveStatePanel` (glass message
   on the pastel background; "Démarrer" while stopped).
 - **Face overlay:** `FaceOverlay` (DOM boxes + glass labels, `aria-live` for new names) maps
   normalized `Detection.bbox` (0..1 of the native frame) through `coverTransform` /

@@ -21,14 +21,17 @@ describe('Live session', () => {
     expect(await screen.findByRole('button', { name: 'Démarrer' })).toBeInTheDocument()
   })
 
-  it('audio toggle is persisted in settings', async () => {
+  it('has no speaker toggle on /camera: announcements are switched in Settings', async () => {
     const user = userEvent.setup()
     const { services } = renderApp('/login')
     await user.click(await screen.findByRole('button', { name: 'Se connecter (compte démo)' }))
     await user.click(await screen.findByRole('link', { name: 'En direct' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'En direct' })).toBeInTheDocument()
-    // jsdom has no speechSynthesis: the toggle is disabled and explains why.
-    expect(screen.getByText(/synthèse vocale n'est pas disponible/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Annonces vocales' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Paramètres' }))
+    // jsdom has no speechSynthesis: the switch explains why it is disabled.
+    expect(await screen.findByText(/synthèse vocale n'est pas disponible/)).toBeInTheDocument()
     await services.settings.updateSettings({ audioEnabled: false })
     expect((await services.settings.getSettings()).audioEnabled).toBe(false)
   })

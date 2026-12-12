@@ -48,13 +48,21 @@ export function SettingsPage() {
           hint={speech.supported ? t.settings.audioHint : t.live.speechUnsupported}
           checked={settings.audioEnabled}
           disabled={!speech.supported}
-          onChange={(audioEnabled) => update.mutate({ audioEnabled })}
+          onChange={(audioEnabled) => {
+            if (audioEnabled)
+              speech.unlock() // a tap: unlocks automatic announcements
+            else speech.cancel()
+            update.mutate({ audioEnabled })
+          }}
         />
         <Button
           variant="secondary"
           fullWidth
           disabled={!speech.supported}
-          onClick={() => speech.speak(t.settings.testVoiceSample)}
+          onClick={() => {
+            speech.unlock() // a tap: also unlocks automatic announcements
+            speech.speak(t.settings.testVoiceSample)
+          }}
         >
           {t.settings.testVoice}
         </Button>

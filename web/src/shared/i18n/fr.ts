@@ -89,7 +89,8 @@ export const fr = {
     recentTitle: 'Vus récemment',
     recentBy: { face: 'reconnu par le visage', voice: 'reconnu par la voix' },
     secondsAgo: (s: number) => (s < 60 ? `il y a ${s} s` : `il y a ${Math.floor(s / 60)} min`),
-    audioToggle: 'Annonces vocales',
+    enableSound: 'Activer le son',
+    soundOn: 'Son activé',
     speechUnsupported: "La synthèse vocale n'est pas disponible sur ce navigateur.",
     hint: {
       idle: 'Appuie sur Démarrer pour afficher la caméra.',

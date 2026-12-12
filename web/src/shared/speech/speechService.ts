@@ -8,10 +8,15 @@ export interface SpeechService {
   speak(text: string): boolean
   cancel(): void
   /**
-   * iOS only plays speech started from a user gesture once. Call this from a tap
-   * handler (e.g. the "Démarrer" button) before the first automatic announcement.
+   * Browsers (autoplay policy, iOS) only play speech once it was started from a user
+   * gesture. Call this from a tap handler before the first automatic announcement.
+   * `text` is spoken audibly to warm the voice up ("Son activé"); default: silent.
    */
-  unlock(): void
+  unlock(text?: string): void
+  /** True once unlocked by a gesture in this page (false again if the browser refused). */
+  isUnlocked: () => boolean
+  /** Called whenever `isUnlocked()` changes. Returns the unsubscribe function. */
+  subscribe: (listener: () => void) => () => void
 }
 
 interface SpeechOptions {
@@ -43,7 +48,14 @@ export function createSpeechService(options: SpeechOptions = {}): SpeechService 
   const { lang = 'fr-FR', rate = 1.05, maxQueue = 2 } = options
 
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-    return { supported: false, speak: () => false, cancel: () => {}, unlock: () => {} }
+    return {
+      supported: false,
+      speak: () => false,
+      cancel: () => {},
+      unlock: () => {},
+      isUnlocked: () => false,
+      subscribe: () => () => {},
+    }
   }
 
   let voice = pickVoice(synth, lang)
@@ -54,6 +66,16 @@ export function createSpeechService(options: SpeechOptions = {}): SpeechService 
 
   let outstanding = 0
   let unlocked = false
+  const listeners = new Set<() => void>()
+  const setUnlocked = (value: boolean) => {
+    if (unlocked === value) return
+    unlocked = value
+    listeners.forEach((l) => l())
+  }
+  /** Chrome reports a blocked utterance (no user gesture yet) as "not-allowed". */
+  const onBlocked = (e: SpeechSynthesisErrorEvent) => {
+    if (e.error === 'not-allowed') setUnlocked(false)
+  }
 
   const utter = (text: string, volume = 1) => {
     const u = new SpeechSynthesisUtterance(text)
@@ -77,7 +99,10 @@ export function createSpeechService(options: SpeechOptions = {}): SpeechService 
         outstanding = Math.max(0, outstanding - 1)
       }
       u.onend = done
-      u.onerror = done
+      u.onerror = (e) => {
+        done()
+        onBlocked(e)
+      }
       synth.speak(u)
       return true
     },
@@ -85,10 +110,17 @@ export function createSpeechService(options: SpeechOptions = {}): SpeechService 
       synth.cancel()
       outstanding = 0
     },
-    unlock() {
+    unlock(text) {
       if (unlocked) return
-      unlocked = true
-      synth.speak(utter(' ', 0))
+      setUnlocked(true)
+      const u = text ? utter(text) : utter(' ', 0)
+      u.onerror = onBlocked
+      synth.speak(u)
+    },
+    isUnlocked: () => unlocked,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
     },
   }
 }

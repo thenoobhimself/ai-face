@@ -46,11 +46,14 @@ export interface LiveSession {
   /** Faces in view from the AI service, resolved against the circle (overlay boxes). */
   faces: Detection[]
   audioEnabled: boolean
+  /** Speech was unlocked by a tap in this page (browser autoplay policy). */
+  audioUnlocked: boolean
+  /** "Activer le son" tap: unlocks speech audibly, saves audioEnabled, starts the live. */
+  enableSound: () => void
   /** Circle size known to the app (person_id -> name). */
   circleSize: number
   /** Current diagnostics (dev debug panel; read it from a timer, not during render). */
   getDebugStats: () => LiveDebugStats
-  setAudioEnabled: (enabled: boolean) => void
 }
 
 export const LiveSessionContext = createContext<LiveSession | null>(null)
