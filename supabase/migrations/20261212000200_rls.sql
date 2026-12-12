@@ -2,7 +2,7 @@ revoke create on schema public from public, anon, authenticated;
 do $$ declare t text; begin
  foreach t in array array['profiles','invitations','circle_members','consents','enrollment_tickets','biometric_templates','audit_log'] loop
  execute format('alter table public.%I enable row level security',t);
- execute format('revoke all on public.%I from anon, authenticated',t);
+ execute format('revoke all on public.%I from public, anon, authenticated',t);
  execute format('grant all on public.%I to service_role',t);
  end loop;
 end $$;

@@ -49,18 +49,28 @@ Auth settings or AWS infrastructure.
 
 ## Remote operations require explicit user approval
 
-The CLI initialized and linked this repository. Link metadata is ignored; no
-migration was deployed. Verify remote migration history, existing schema, project
+The CLI initialized and linked this repository. Link metadata is ignored. Four
+migrations were deployed on 2026-12-12 after user authorization, review and a
+successful dry-run. Real API and pg_cron tests passed; all fixtures were removed.
+Verify remote migration history, existing schema, project
 reference and EU region before an approved deployment. Never reset a shared DB.
 
 ```powershell
 # Only after deployment approval:
 supabase migration list
-supabase db push --dry-run
-supabase db push
+supabase db push --remote --dry-run --skip-vault
+supabase db push --remote --skip-vault
 ```
 
-Run integration tests in isolated staging, never against live users. GitHub push
+With the installed CLI, use `supabase migration list --remote` for remote history;
+commands otherwise default to local. Do not include `--include-seed` in production.
+
+The remote test script requires explicit `--execute`, pins the project reference,
+creates only its own fixtures, retains keys in memory, and cleans up in `finally`.
+Prefer isolated staging for future integration runs; the current project was
+verified empty before the authorized deployment and test runs. Never run the local
+SQL suite against production: it uses transactional TRUNCATE for local isolation.
+GitHub push
 requires separate approval. Do not commit .env files, passwords or service keys.
 
 On this machine the CLI was found outside PATH in the npm npx cache under

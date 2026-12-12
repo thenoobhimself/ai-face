@@ -16,7 +16,9 @@ try {
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  create function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.role',true),'') $$;
  grant usage on schema auth to anon,authenticated,service_role;
- grant execute on all functions in schema auth to anon,authenticated,service_role;`);
+ grant execute on all functions in schema auth to anon,authenticated,service_role;
+ -- Deliberately hostile inherited defaults must be removed by our migrations.
+ alter default privileges in schema public grant all on tables to public,anon,authenticated,service_role;`);
  for(const file of (await readdir('supabase/migrations')).sort()) {
   let sql=await readFile('supabase/migrations/'+file,'utf8');
   // The portable distribution lacks pg_cron. Execute the real cleanup body,
@@ -66,5 +68,7 @@ try {
 } finally {
  if(client) await client.end();
  await server.stop().catch(()=>{});
- await rm(dir,{recursive:true,force:true});
+ const target=path.resolve(dir);
+ if(path.dirname(target)!==path.resolve(tmpdir()) || !path.basename(target).startsWith('faceconnect-pg-')) throw Error('Unexpected temporary directory');
+ await rm(target,{recursive:true,force:true});
 }

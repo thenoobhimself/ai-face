@@ -1,7 +1,7 @@
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
+revoke all on schema private from public, anon, authenticated, service_role;
 create table public.profiles (
  id uuid primary key references auth.users on delete cascade,
  display_name text not null default '' check(length(display_name)<=100),

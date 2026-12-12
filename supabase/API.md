@@ -5,6 +5,10 @@ Names and argument names below are exact. Custom errors use SQLSTATE `P0001`;
 privilege failures `42501`; constraints normal PostgreSQL codes such as `23514`.
 SDK examples propagate errors. Guest screens should show generic errors, without
 logging request tokens. UUIDs and timestamps are JSON strings, void returns null.
+PostgREST maps a foreign-key violation to HTTP 409: for example, using an unexpired
+JWT to create an invitation after account deletion fails because its profile no
+longer exists. Tests verify that this leaves no rows. Clients should sign out after
+account deletion rather than continuing to use their cached session.
 
 | RPC | Role | Parameters | Return | Errors |
 | --- | --- | --- | --- | --- |

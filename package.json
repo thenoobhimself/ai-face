@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/test-local.mjs",
-    "check": "node --check supabase/examples/app.js && python -m py_compile supabase/examples/ai_server.py"
+    "check": "node --check supabase/examples/app.js && node --check scripts/test-local.mjs && python -m py_compile supabase/examples/ai_server.py scripts/test-remote.py"
   },
   "devDependencies": {
     "embedded-postgres": "17.12.0-beta.19",

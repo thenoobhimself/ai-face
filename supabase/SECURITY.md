@@ -35,3 +35,29 @@ infrastructure team's planned protection; no AWS services were changed here.
 
 References: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security),
 [database functions](https://supabase.com/docs/guides/database/functions).
+
+## Final review and deployment
+
+Before the first deployment, table privileges were hardened to revoke PUBLIC
+grants explicitly, and private schema USAGE was also revoked from service_role.
+The local runner now starts with deliberately permissive table defaults to prove
+the migrations remove inherited PUBLIC/anon/authenticated access. Additional tests
+cover all definer search paths, no PUBLIC function EXECUTE, inaccessible helpers,
+cross-owner member associations and unconsented modalities.
+
+The actual deployed ACL matrix was inspected after testing. All seven tables use
+RLS; only service_role can SELECT ciphertext; anon/authenticated/service_role cannot
+use the private schema; PUBLIC has zero EXECUTE grants on project functions. Server
+RPCs are executable only by service_role. Owner RPCs require authenticated; the
+three guest token RPCs are intentionally available to anon and authenticated.
+
+Supabase security advisors reported ten expected warnings for those deliberately
+exposed SECURITY DEFINER grants (three anon and seven authenticated). The caller,
+token, consent and ownership checks were tested over real HTTP APIs. Revoking
+those grants would break the specified owner/guest flows; the warnings are recorded
+rather than hidden. No additional schema error was found by remote db lint.
+
+One Auth configuration warning remains: leaked-password protection is disabled.
+Supabase documents that feature as requiring Pro or above; this project was
+specified for the free tier. No paid upgrade or Auth configuration change was made.
+Reference: [password protection](https://supabase.com/docs/guides/auth/password-security).
