@@ -8,6 +8,13 @@ export const DEMO_DISPLAY_NAME = 'Camille'
 /** name of the demo account before 2026-12-12, renamed in place by readDb */
 export const LEGACY_DEMO_DISPLAY_NAME = 'Utilisateur démo'
 
+/** Example memo notes of the demo members (Sami, Lina, Karim). */
+export const DEMO_NOTES = [
+  ['Ton frère, vit à Lyon', 'Sa fille s’appelle Inès'],
+  ['Amie du lycée', 'Adore la randonnée'],
+  ['Travaille à l’accueil, bureau 2'],
+] as const satisfies readonly (readonly string[])[]
+
 export function seedDb(nowIso: string): MockDb {
   return {
     version: 1,
@@ -29,6 +36,8 @@ export function seedDb(nowIso: string): MockDb {
         relationship: 'family',
         enrolledAt: nowIso,
         photoCount: 5,
+        voiceEnrolled: true,
+        notes: [...DEMO_NOTES[0]],
         color: 'amber',
       },
       {
@@ -38,6 +47,8 @@ export function seedDb(nowIso: string): MockDb {
         relationship: 'friend',
         enrolledAt: nowIso,
         photoCount: 4,
+        voiceEnrolled: true,
+        notes: [...DEMO_NOTES[1]],
         color: 'purple',
       },
       {
@@ -47,6 +58,8 @@ export function seedDb(nowIso: string): MockDb {
         relationship: 'colleague',
         enrolledAt: nowIso,
         photoCount: 3,
+        voiceEnrolled: false,
+        notes: [...DEMO_NOTES[2]],
         color: 'teal',
       },
     ],

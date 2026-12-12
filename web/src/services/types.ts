@@ -34,8 +34,29 @@ export interface CircleMember {
   relationship: Relationship
   enrolledAt: string
   photoCount: number
+  /** A voice template exists (voice recognition enrolled). */
+  voiceEnrolled?: boolean
+  /** Owner's private memo ("fiche mémo"): up to MAX_NOTES short lines. */
+  notes?: string[]
   /** Signature colour key: the same colour everywhere this person appears. */
   color: SignatureColor
+}
+
+/** Owner-side edits of a member (name, relationship, memo notes). */
+export interface MemberUpdate {
+  displayName?: string
+  relationship?: Relationship
+  notes?: string[]
+}
+
+export const MAX_NOTES = 3
+export const MAX_NOTE_LENGTH = 80
+
+/** Trimmed, non-empty notes; null if there are too many or one is too long. */
+export function normalizeNotes(notes: readonly string[]): string[] | null {
+  const clean = notes.map((n) => n.trim()).filter((n) => n !== '')
+  if (clean.length > MAX_NOTES || clean.some((n) => n.length > MAX_NOTE_LENGTH)) return null
+  return clean
 }
 
 /** Per-person signature colours (keys only: the UI owns the actual palette). */

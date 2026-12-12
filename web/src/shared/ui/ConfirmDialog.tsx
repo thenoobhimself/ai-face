@@ -16,7 +16,7 @@ interface ConfirmDialogProps {
   error?: string | undefined
 }
 
-/** Destructive or important confirmation. Cancel is the safe, first button. */
+/** Destructive or important confirmation. Cancel is the safe choice and gets the focus. */
 export function ConfirmDialog({
   open,
   title,
@@ -43,7 +43,14 @@ export function ConfirmDialog({
         >
           {confirmLabel}
         </Button>
-        <Button variant="glass" size="lg" fullWidth onClick={onCancel} disabled={loading}>
+        <Button
+          variant="glass"
+          size="lg"
+          fullWidth
+          onClick={onCancel}
+          disabled={loading}
+          data-autofocus
+        >
           {t.common.cancel}
         </Button>
       </div>

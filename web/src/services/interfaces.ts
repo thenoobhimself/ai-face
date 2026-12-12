@@ -13,6 +13,7 @@ import type {
   CircleMember,
   Invitation,
   InvitationSummary,
+  MemberUpdate,
   Session,
   UserSettings,
 } from './types'
@@ -38,6 +39,8 @@ export interface AuthService {
 export interface CircleService {
   listMembers(): Promise<CircleMember[]>
   renameMember(memberId: string, displayName: string): Promise<CircleMember>
+  /** Name, relationship and private memo notes (owner only). */
+  updateMember(memberId: string, patch: MemberUpdate): Promise<CircleMember>
   /** RPC revoke_member: owner removes a person; their embeddings are deleted. */
   revokeMember(memberId: string): Promise<void>
 }

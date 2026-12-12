@@ -22,6 +22,7 @@ import {
   DEFAULT_SETTINGS,
   defaultSignatureColor,
   MAX_NAME_LENGTH,
+  normalizeNotes,
   RELATIONSHIPS,
   type CircleMember,
   type Relationship,
@@ -59,14 +60,38 @@ function photoCount(t: TemplateRow | undefined): number {
   return typeof n === 'number' ? n : 0
 }
 
-export function toMember(row: MemberRow, templates: readonly TemplateRow[]): CircleMember {
+/**
+ * Memo notes live in the owner's `profiles.settings` jsonb (owner-only by RLS), keyed by
+ * member id: `{ memberNotes: { "<member uuid>": ["...", "..."] } }`. No schema change.
+ */
+const NOTES_KEY = 'memberNotes'
+type NotesById = Record<string, string[]>
+
+function readNotes(settings: Record<string, unknown> | null | undefined): NotesById {
+  const raw = settings?.[NOTES_KEY]
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: NotesById = {}
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (Array.isArray(value)) out[id] = value.filter((n): n is string => typeof n === 'string')
+  }
+  return out
+}
+
+export function toMember(
+  row: MemberRow,
+  templates: readonly TemplateRow[],
+  notes: NotesById = {},
+): CircleMember {
   const face = templates.find((t) => t.member_id === row.id && t.modality === 'face')
+  const voice = templates.some((t) => t.member_id === row.id && t.modality === 'voice')
   return {
     id: row.id,
     displayName: row.display_name,
     relationship: toRelationship(row.relationship),
     enrolledAt: face?.created_at ?? row.created_at,
     photoCount: photoCount(face),
+    voiceEnrolled: voice,
+    notes: notes[row.id] ?? [],
     color: defaultSignatureColor(row.id),
   }
 }
@@ -125,18 +150,26 @@ export function createSupabaseServices(db: SupabaseClient): Services {
     }
   }
 
+  const readSettingsRow = async (userId: string) =>
+    unwrap<{ settings: Record<string, unknown> }>(
+      db.from('profiles').select('settings').eq('id', userId).single(),
+    )
+
   const loadMembers = async (onlyId?: string): Promise<CircleMember[]> => {
+    const user = await requireUser()
     let members = db.from('circle_members').select(MEMBER_COLUMNS).neq('status', 'revoked')
     if (onlyId) members = members.eq('id', onlyId)
-    const [rows, templates] = await Promise.all([
+    const [rows, templates, profile] = await Promise.all([
       unwrap<MemberRow[]>(members),
       // Metadata only: embedding_enc is not readable by the owner (and never needed here).
       unwrap<TemplateRow[]>(
         db.from('biometric_templates').select('member_id,modality,quality,created_at'),
       ),
+      readSettingsRow(user.id),
     ])
+    const notes = readNotes(profile.settings)
     return rows
-      .map((row) => toMember(row, templates))
+      .map((row) => toMember(row, templates, notes))
       .sort((a, b) => a.displayName.localeCompare(b.displayName, 'fr'))
   }
 
@@ -187,6 +220,21 @@ export function createSupabaseServices(db: SupabaseClient): Services {
     },
   }
 
+  /** Read-modify-write of settings.memberNotes; other settings keys are kept untouched. */
+  const writeNotes = async (userId: string, memberId: string, notes: string[]) => {
+    const row = await readSettingsRow(userId)
+    const all = readNotes(row.settings)
+    if (notes.length === 0 && !(memberId in all)) return
+    if (notes.length > 0) all[memberId] = notes
+    else delete all[memberId]
+    await unwrap(
+      db
+        .from('profiles')
+        .update({ settings: { ...(row.settings ?? {}), [NOTES_KEY]: all } })
+        .eq('id', userId),
+    )
+  }
+
   const circle: CircleService = {
     listMembers: () => loadMembers(),
 
@@ -203,8 +251,43 @@ export function createSupabaseServices(db: SupabaseClient): Services {
       return member
     },
 
+    async updateMember(memberId, patch) {
+      const user = await requireUser()
+      const columns: Record<string, string> = {}
+      if (patch.displayName !== undefined) {
+        const name = patch.displayName.trim()
+        if (name === '' || name.length > MAX_NAME_LENGTH) throw new ServiceError('validation')
+        columns['display_name'] = name
+      }
+      if (patch.relationship !== undefined) {
+        if (!RELATIONSHIPS.includes(patch.relationship)) throw new ServiceError('validation')
+        columns['relationship'] = patch.relationship
+      }
+      let notes: string[] | null = null
+      if (patch.notes !== undefined) {
+        notes = normalizeNotes(patch.notes)
+        if (!notes) throw new ServiceError('validation')
+      }
+      // The member must exist and belong to the owner (RLS) before notes are written.
+      const [current] = await loadMembers(memberId)
+      if (!current) throw new ServiceError('not_found')
+      if (Object.keys(columns).length > 0) {
+        const updated = await unwrap<{ id: string }[]>(
+          db.from('circle_members').update(columns).eq('id', memberId).select('id'),
+        )
+        if (updated.length === 0) throw new ServiceError('not_found')
+      }
+      if (notes) await writeNotes(user.id, memberId, notes)
+      const [member] = await loadMembers(memberId)
+      if (!member) throw new ServiceError('not_found')
+      return member
+    },
+
     async revokeMember(memberId) {
       await rpc('revoke_member', { member_id: memberId })
+      // Drop the private memo too (best effort: the member is already revoked).
+      const user = await requireUser()
+      await writeNotes(user.id, memberId, []).catch(() => undefined)
     },
   }
 
@@ -261,11 +344,6 @@ export function createSupabaseServices(db: SupabaseClient): Services {
       await rpc('revoke_consent', { revoke_token: revokeCode })
     },
   }
-
-  const readSettingsRow = async (userId: string) =>
-    unwrap<{ settings: Record<string, unknown> }>(
-      db.from('profiles').select('settings').eq('id', userId).single(),
-    )
 
   const settings: SettingsService = {
     async getSettings() {

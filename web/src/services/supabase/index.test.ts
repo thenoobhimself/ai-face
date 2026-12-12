@@ -159,7 +159,8 @@ describe('Supabase adapter: RPCs (names and payloads from supabase/API.md)', () 
     await services.circle.revokeMember('m1')
     await services.invitations.revokeConsent('R'.repeat(43))
     await services.account.deleteMyAccount()
-    expect(calls.map((c) => [c.name, c.params])).toEqual([
+    const rpcs = calls.filter((c) => c.kind === 'rpc')
+    expect(rpcs.map((c) => [c.name, c.params])).toEqual([
       ['revoke_member', { member_id: 'm1' }],
       ['revoke_consent', { revoke_token: 'R'.repeat(43) }],
       ['delete_my_account', undefined],
@@ -251,6 +252,9 @@ describe('Supabase adapter: tables', () => {
             },
           ]),
         ],
+        profiles: [
+          ok({ settings: { audioEnabled: true, memberNotes: { m2: ['Amie du lycée'] } } }),
+        ],
       },
     })
     const members = await services.circle.listMembers()
@@ -261,12 +265,52 @@ describe('Supabase adapter: tables', () => {
       relationship: 'friend',
       enrolledAt: '2026-12-12T00:00:00Z',
       photoCount: 4,
+      voiceEnrolled: false,
+      notes: ['Amie du lycée'],
       color: defaultSignatureColor('m2'),
     })
+    expect(members[0]?.notes).toEqual([])
     expect(members[0]?.relationship).toBe('other') // free text from the backend
     expect(calls[0]?.ops).toContainEqual(['neq', ['status', 'revoked']])
     // never select the ciphertext
     expect(JSON.stringify(calls[1]?.ops)).not.toContain('embedding_enc')
+  })
+
+  it('stores memo notes in profiles.settings.memberNotes, keeping the other settings', async () => {
+    const member = {
+      id: 'm2',
+      display_name: 'Lina',
+      relationship: 'friend',
+      status: 'active',
+      created_at: '2026-12-10T00:00:00Z',
+    }
+    const settings = { audioEnabled: false, memberNotes: { m9: ['autre'] } }
+    const { services, calls } = fakeSupabase({
+      tables: {
+        circle_members: [ok([member]), ok([member])],
+        profiles: [ok({ settings }), ok({ settings }), ok(null), ok({ settings })],
+      },
+    })
+    await services.circle.updateMember('m2', { notes: ['  Sa fille : Inès ', ''] })
+    const update = calls.find((c) => c.name === 'profiles' && c.ops.some(([op]) => op === 'update'))
+    expect(update?.ops[0]).toEqual([
+      'update',
+      [
+        {
+          settings: {
+            audioEnabled: false,
+            memberNotes: { m9: ['autre'], m2: ['Sa fille : Inès'] },
+          },
+        },
+      ],
+    ])
+    // circle_members is not written for a notes-only change
+    expect(
+      calls.some((c) => c.name === 'circle_members' && c.ops.some(([op]) => op === 'update')),
+    ).toBe(false)
+    await expect(
+      services.circle.updateMember('m2', { notes: ['a', 'b', 'c', 'd'] }),
+    ).rejects.toEqual(new ServiceError('validation'))
   })
 
   it('getSession fills an empty profile name from sign-up metadata', async () => {

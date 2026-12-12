@@ -24,8 +24,9 @@ describe('accessibility (axe, WCAG 2.2 AA)', () => {
     [['En direct'], 'En direct'],
     [['Cercle'], 'Mon cercle'],
     [['Cercle', 'Inviter un proche'], 'Inviter un proche'],
+    [['Cercle', /^Sami,/], 'Sami'],
     [['Paramètres'], 'Paramètres'],
-  ])('app screen %s', async (links, heading) => {
+  ])('app screen %s', async (links: (string | RegExp)[], heading) => {
     const user = userEvent.setup()
     renderApp('/login')
     await signInDemo(user)
@@ -59,7 +60,8 @@ describe('accessibility (axe, WCAG 2.2 AA)', () => {
     renderApp('/login')
     await signInDemo(user)
     await user.click(screen.getByRole('link', { name: 'Cercle' }))
-    await user.click(await screen.findByRole('button', { name: 'Retirer Sami du cercle' }))
+    await user.click(await screen.findByRole('link', { name: /^Sami,/ }))
+    await user.click(await screen.findByRole('button', { name: 'Retirer du cercle' }))
     await screen.findByRole('dialog')
     await expectNoA11yViolations()
   })

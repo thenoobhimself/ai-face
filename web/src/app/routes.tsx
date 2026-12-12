@@ -107,6 +107,13 @@ export function createRoutes({ services, queryClient }: RouterContext): RouteObj
               }),
             },
             {
+              path: paths.circleMemberPattern,
+              lazy: async () => ({
+                Component: (await import('@/features/circle/components/MemberDetailPage'))
+                  .MemberDetailPage,
+              }),
+            },
+            {
               path: paths.invite,
               lazy: async () => ({
                 Component: (await import('@/features/invite/components/InvitePage')).InvitePage,

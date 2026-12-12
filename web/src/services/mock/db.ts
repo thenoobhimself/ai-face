@@ -13,7 +13,14 @@ import {
   type User,
   type UserSettings,
 } from '../types'
-import { DEMO_DISPLAY_NAME, DEMO_USER_ID, LEGACY_DEMO_DISPLAY_NAME, seedDb } from './seed'
+import { DEMO_MEMBER_IDS } from '../demo'
+import {
+  DEMO_DISPLAY_NAME,
+  DEMO_NOTES,
+  DEMO_USER_ID,
+  LEGACY_DEMO_DISPLAY_NAME,
+  seedDb,
+} from './seed'
 
 export interface UserRecord extends User {
   password: string
@@ -69,10 +76,20 @@ export function readDb(ctx: MockContext): MockDb {
   if (db?.version === 1) {
     // Existing browsers keep their data (renamed circle members); only the old placeholder name changes.
     const demo = db.users.find((u) => u.id === DEMO_USER_ID)
+    let changed = false
     if (demo?.displayName === LEGACY_DEMO_DISPLAY_NAME) {
       demo.displayName = DEMO_DISPLAY_NAME
-      writeDb(ctx, db)
+      changed = true
     }
+    // Demo members saved before memo notes existed get the example notes once.
+    DEMO_MEMBER_IDS.forEach((id, i) => {
+      const member = db.members.find((m) => m.id === id)
+      if (member && member.notes === undefined) {
+        member.notes = [...((DEMO_NOTES as readonly (readonly string[])[])[i] ?? [])]
+        changed = true
+      }
+    })
+    if (changed) writeDb(ctx, db)
     return db
   }
   const fresh = seedDb(new Date(ctx.now()).toISOString())
