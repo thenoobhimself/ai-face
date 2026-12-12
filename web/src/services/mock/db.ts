@@ -13,7 +13,7 @@ import {
   type User,
   type UserSettings,
 } from '../types'
-import { seedDb } from './seed'
+import { DEMO_DISPLAY_NAME, DEMO_USER_ID, LEGACY_DEMO_DISPLAY_NAME, seedDb } from './seed'
 
 export interface UserRecord extends User {
   password: string
@@ -66,7 +66,15 @@ export interface MockContext {
 
 export function readDb(ctx: MockContext): MockDb {
   const db = ctx.storage.get<MockDb>(DB_KEY)
-  if (db?.version === 1) return db
+  if (db?.version === 1) {
+    // Existing browsers keep their data (renamed circle members); only the old placeholder name changes.
+    const demo = db.users.find((u) => u.id === DEMO_USER_ID)
+    if (demo?.displayName === LEGACY_DEMO_DISPLAY_NAME) {
+      demo.displayName = DEMO_DISPLAY_NAME
+      writeDb(ctx, db)
+    }
+    return db
+  }
   const fresh = seedDb(new Date(ctx.now()).toISOString())
   writeDb(ctx, fresh)
   return fresh

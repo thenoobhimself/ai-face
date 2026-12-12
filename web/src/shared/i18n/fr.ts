@@ -74,6 +74,10 @@ export const fr = {
   },
   home: {
     title: 'Accueil',
+    greeting: {
+      day: (name: string | null) => (name ? `Bonjour ${name}` : 'Bonjour'),
+      evening: (name: string | null) => (name ? `Bonsoir ${name}` : 'Bonsoir'),
+    },
     start: 'Démarrer',
     stop: 'Arrêter',
     openLive: 'Voir le direct',

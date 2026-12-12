@@ -4,6 +4,9 @@ import type { MockDb } from './db'
 import { DEMO_CREDENTIALS, DEMO_MEMBER_IDS } from '../demo'
 
 export const DEMO_USER_ID = 'u_demo'
+export const DEMO_DISPLAY_NAME = 'Camille'
+/** name of the demo account before 2026-12-12, renamed in place by readDb */
+export const LEGACY_DEMO_DISPLAY_NAME = 'Utilisateur démo'
 
 export function seedDb(nowIso: string): MockDb {
   return {
@@ -13,7 +16,7 @@ export function seedDb(nowIso: string): MockDb {
         id: DEMO_USER_ID,
         email: DEMO_CREDENTIALS.email,
         password: DEMO_CREDENTIALS.password,
-        displayName: 'Utilisateur démo',
+        displayName: DEMO_DISPLAY_NAME,
         createdAt: nowIso,
       },
     ],

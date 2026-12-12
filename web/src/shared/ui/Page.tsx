@@ -5,6 +5,8 @@ import { PageHeader } from './PageHeader'
 
 interface PageProps {
   title: string
+  /** decorative element after the title, inside the h1 */
+  titleAddon?: ReactNode
   subtitle?: ReactNode
   eyebrow?: ReactNode
   /** visually hide the header (the h1 is still announced by screen readers) */
@@ -21,6 +23,7 @@ interface PageProps {
  */
 export function Page({
   title,
+  titleAddon,
   subtitle,
   eyebrow,
   hideTitle = false,
@@ -45,6 +48,7 @@ export function Page({
     >
       <PageHeader
         title={title}
+        titleAddon={titleAddon}
         subtitle={subtitle}
         eyebrow={eyebrow}
         actions={actions}

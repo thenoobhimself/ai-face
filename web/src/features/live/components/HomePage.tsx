@@ -1,7 +1,12 @@
+import { Moon, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router'
+import { useSession } from '@/features/auth/api/session'
 import { paths } from '@/shared/config/paths'
 import { useT } from '@/shared/i18n'
+import { cn } from '@/shared/lib/cn'
 import { Button, ButtonLink, Card, Page } from '@/shared/ui'
+import { useNow } from '../hooks/useNow'
+import { dayPart, firstName, formatToday } from '../lib/greeting'
 import { useLiveSession } from './liveSessionContext'
 import { RecentList } from './RecentList'
 import { StreamStatusBadge } from './StreamStatusBadge'
@@ -10,10 +15,26 @@ export function HomePage() {
   const t = useT()
   const navigate = useNavigate()
   const { active, start, stop, player, recent } = useLiveSession()
+  const { data: session } = useSession()
+  const now = useNow()
+  const part = dayPart(now)
+  const Icon = part === 'evening' ? Moon : Sun
 
   return (
-    <Page title={t.home.title}>
-      <p className="text-lg text-ink-muted">{t.app.tagline}</p>
+    <Page
+      title={t.home.greeting[part](firstName(session?.user.displayName))}
+      titleAddon={
+        <Icon
+          aria-hidden
+          strokeWidth={2.25}
+          className={cn(
+            'ml-2 inline-block size-6 align-[-0.1em]',
+            part === 'evening' ? 'text-greeting-evening' : 'text-greeting-day',
+          )}
+        />
+      }
+    >
+      <p className="text-[18px] text-ink-muted">{formatToday(now)}</p>
       <Card className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">{t.home.cameraStatus}</h2>

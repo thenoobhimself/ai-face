@@ -35,7 +35,7 @@ describe('Join (guest flow)', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Utilisateur vous invite dans son cercle',
+        name: 'Camille vous invite dans son cercle',
       }),
     ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Découvrir et accepter' }))

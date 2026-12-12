@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { renderApp } from '@/test/renderApp'
+import { HOME_HEADING, renderApp } from '@/test/renderApp'
 
 describe('Login', () => {
   it('validates fields and focuses the first invalid one', async () => {
@@ -35,7 +35,7 @@ describe('Login', () => {
     expect(password).toHaveAttribute('type', 'text')
 
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument()
   })
 })
 
@@ -54,7 +54,7 @@ describe('Register', () => {
 
     await user.type(screen.getByLabelText('Mot de passe'), '-long-enough')
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument()
 
     // New account: empty circle, own name in settings
     await user.click(screen.getByRole('link', { name: 'Cercle' }))

@@ -3,6 +3,8 @@ import { cn } from '@/shared/lib/cn'
 
 interface PageHeaderProps {
   title: string
+  /** decorative element after the title text, inside the h1 (mark it aria-hidden) */
+  titleAddon?: ReactNode
   subtitle?: ReactNode
   /** small line above the title (e.g. the app name) */
   eyebrow?: ReactNode
@@ -15,6 +17,7 @@ interface PageHeaderProps {
 /** Screen title (28px bold) + optional subtitle. Page renders it; use alone only in custom layouts. */
 export function PageHeader({
   title,
+  titleAddon,
   subtitle,
   eyebrow,
   actions,
@@ -31,6 +34,7 @@ export function PageHeader({
           className="text-title font-bold tracking-tight text-ink outline-none"
         >
           {title}
+          {titleAddon}
         </h1>
         {actions && <div className="shrink-0 pt-1">{actions}</div>}
       </div>

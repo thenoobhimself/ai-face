@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { renderApp } from '@/test/renderApp'
+import { HOME_HEADING, renderApp } from '@/test/renderApp'
 
 describe('routing', () => {
   it('redirects a protected screen to login, then back after sign-in', async () => {
@@ -21,7 +21,7 @@ describe('routing', () => {
     const user = userEvent.setup()
     const { services } = renderApp('/login')
     await user.click(await screen.findByRole('button', { name: 'Se connecter (compte démo)' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'En direct' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'En direct' })).toBeInTheDocument()

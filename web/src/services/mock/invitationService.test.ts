@@ -47,7 +47,7 @@ describe('mock InvitationService (create/get/accept_invitation, revoke_consent)'
     // Guest side: no session needed.
     await services.auth.signOut()
     const summary = await services.invitations.getInvitation(inv.token)
-    expect(summary).toMatchObject({ status: 'pending', inviterName: 'Utilisateur' })
+    expect(summary).toMatchObject({ status: 'pending', inviterName: 'Camille' })
 
     const { memberId, revokeCode } = await accept(inv.token)
     expect(revokeCode).toBeTruthy()

@@ -5,7 +5,7 @@ import { DEMO_CREDENTIALS } from '@/services/demo'
 import { createMockServices } from '@/services/mock'
 import { createMemoryBackend } from '@/shared/lib/storage'
 import { expectNoA11yViolations } from '@/test/axe'
-import { renderApp, signInDemo } from '@/test/renderApp'
+import { HOME_HEADING, renderApp, signInDemo } from '@/test/renderApp'
 
 describe('accessibility (axe, WCAG 2.2 AA)', () => {
   it.each([
@@ -20,7 +20,7 @@ describe('accessibility (axe, WCAG 2.2 AA)', () => {
   })
 
   it.each([
-    [['Accueil'], 'Accueil'],
+    [['Accueil'], HOME_HEADING],
     [['En direct'], 'En direct'],
     [['Cercle'], 'Mon cercle'],
     [['Cercle', 'Inviter un proche'], 'Inviter un proche'],

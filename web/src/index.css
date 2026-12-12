@@ -55,6 +55,8 @@
   --color-info: #1d4ed8;
 
   /* Signature colours: ring/dot (decorative) + ink (AA text) + soft (glow, tints) */
+  --color-greeting-day: #f59e0b; /* decorative sun icon (Home) */
+  --color-greeting-evening: #6366f1; /* decorative moon icon (Home) */
   --color-sig-amber: #f59e0b;
   --color-sig-amber-ink: #b45309;
   --color-sig-amber-soft: #fde7b8;

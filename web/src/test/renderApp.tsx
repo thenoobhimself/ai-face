@@ -6,6 +6,9 @@ import { createRoutes } from '@/app/routes'
 import { createMockServices } from '@/services/mock'
 import { createMemoryBackend, type KeyValueBackend } from '@/shared/lib/storage'
 
+/** Home h1: "Bonjour Camille" / "Bonsoir Camille" depending on the time of day. */
+export const HOME_HEADING = /^Bon(jour|soir)\b/
+
 /** Renders the real route tree in memory, on an isolated, instant mock backend. */
 export function renderApp(initialPath = '/', options: { backend?: KeyValueBackend } = {}) {
   const services = createMockServices({
@@ -28,5 +31,5 @@ export function renderApp(initialPath = '/', options: { backend?: KeyValueBacken
 export async function signInDemo(user: { click: (el: Element) => Promise<void> }) {
   const { screen } = await import('@testing-library/react')
   await user.click(await screen.findByRole('button', { name: 'Se connecter (compte démo)' }))
-  await screen.findByRole('heading', { level: 1, name: 'Accueil' })
+  await screen.findByRole('heading', { level: 1, name: HOME_HEADING })
 }
