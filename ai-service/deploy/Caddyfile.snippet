@@ -1,0 +1,22 @@
+# Add inside the faceview.duckdns.org { ... } block of /etc/caddy/Caddyfile,
+# BEFORE the catch-all `handle { ... }` (Caddy tries handle blocks in order of specificity,
+# but keeping /live and /ai first makes the intent obvious). WebSocket upgrades pass through.
+  handle /ai/* {
+    reverse_proxy localhost:8000
+  }
+
+# Full block after the change:
+#
+# faceview.duckdns.org {
+#   handle /live/* {
+#     reverse_proxy localhost:8889
+#   }
+#   handle /ai/* {
+#     reverse_proxy localhost:8000
+#   }
+#   handle {
+#     root * /var/www/faceconnect
+#     try_files {path} /index.html
+#     file_server
+#   }
+# }

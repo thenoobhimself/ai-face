@@ -1,4 +1,5 @@
-import type { SignatureColor } from '@/services'
+import type { CircleMember, Relationship, SignatureColor } from '@/services'
+import type { AiTrack } from '../types'
 
 /**
  * One face on the current video frame.
@@ -15,15 +16,40 @@ export interface Detection {
   relation?: string
   color?: SignatureColor
   confidence?: number
+  /** pending = the AI is still deciding (subtle box, no label). Default: known if named. */
+  status?: 'pending' | 'known' | 'unknown'
 }
 
 /**
- * Where detections come from. Planned implementations:
- *  1. in-browser face detection (MediaPipe) on the <video> element: boxes perfectly in
- *     sync with the picture, ids from a simple IoU tracker;
- *  2. names from the AI server WebSocket (person_id + bbox) matched to those boxes by IoU,
- *     then resolved against the user's circle (name, colour, relation).
- * Today only the DEV mock exists (dev/mockFaceDetections.ts).
+ * AI service tracks -> overlay detections. A "known" track whose person_id is not in the
+ * user's circle (revoked member, stale server) is shown as unknown: never guess a name.
+ */
+export function tracksToDetections(
+  tracks: readonly AiTrack[],
+  members: readonly CircleMember[],
+  relationLabel: (relationship: Relationship) => string,
+): Detection[] {
+  return tracks.map((track) => {
+    const base = { id: `t${track.track_id}`, bbox: track.bbox }
+    if (track.status === 'pending') return { ...base, status: 'pending' }
+    const member =
+      track.status === 'known' ? members.find((m) => m.id === track.person_id) : undefined
+    if (!member) return { ...base, status: 'unknown' }
+    return {
+      ...base,
+      status: 'known',
+      personId: member.id,
+      name: member.displayName,
+      relation: relationLabel(member.relationship),
+      color: member.color,
+    }
+  })
+}
+
+/**
+ * A pluggable source of detections. The live source is the AI service "tracks" message
+ * (LiveSessionProvider -> tracksToDetections); the DEV mock (?mock=1) implements this
+ * interface. Possible later: in-browser boxes (MediaPipe) for tighter sync with the picture.
  */
 export interface FaceDetectionSource {
   /** Starts emitting; returns a function that stops and releases everything. */

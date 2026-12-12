@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { lazy, Suspense, useRef } from 'react'
+import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/cn'
 import { Page } from '@/shared/ui'
@@ -10,6 +11,22 @@ import { SpeakerToggle } from './SpeakerToggle'
 import { StreamStatusBadge } from './StreamStatusBadge'
 import { WhepVideo } from './WhepVideo'
 
+const DEBUG_FLAG = 'faceconnect.dev.debugPanel'
+
+/** DEV ONLY: `?debug=1` shows the debug panel (`?debug=0` hides it), remembered for the tab. */
+function debugPanelRequested(): boolean {
+  if (!import.meta.env.DEV) return false
+  const q = new URLSearchParams(window.location.search).get('debug')
+  if (q === '1') sessionStorage.setItem(DEBUG_FLAG, '1')
+  if (q === '0') sessionStorage.removeItem(DEBUG_FLAG)
+  return sessionStorage.getItem(DEBUG_FLAG) === '1'
+}
+
+// Literal import.meta.env.DEV: the panel is dropped from production builds.
+const LiveDebugPanel = import.meta.env.DEV
+  ? lazy(() => import('../dev/LiveDebugPanel').then((m) => ({ default: m.LiveDebugPanel })))
+  : null
+
 /**
  * Full-screen camera view: the video covers the viewport, with only a status pill,
  * the speaker toggle, the face overlay and the floating nav on top. Without a picture
@@ -20,22 +37,38 @@ export function LivePage() {
   const session = useLiveSession()
   const { status, stream } = session.player
   const videoRef = useRef<HTMLVideoElement>(null)
+  const previewRef = useRef<HTMLImageElement>(null)
+  // DEV ONLY: picture from the local AI service (its webcam) instead of the WHEP stream.
+  const devPreview = import.meta.env.DEV && env.devPreview && session.active
 
-  const showVideo = stream !== null && (status === 'live' || status === 'reconnecting')
+  const showVideo =
+    devPreview || (stream !== null && (status === 'live' || status === 'reconnecting'))
   const mock = isMockFaces()
-  const detections = useFaceDetections({ enabled: showVideo || (mock && session.active) })
+  const detections = useFaceDetections({
+    enabled: showVideo || (mock && session.active),
+    live: session.faces,
+  })
 
   return (
     <Page title={t.live.title} hideTitle className="p-0">
       {/* Video layer: edge to edge, under the nav and the safe areas */}
       <div className={cn('fixed inset-0 z-0 bg-ink', !showVideo && !mock && 'hidden')}>
-        <WhepVideo
-          stream={stream}
-          label={t.live.video}
-          videoRef={videoRef}
-          className="size-full object-cover"
-        />
-        <FaceOverlay detections={detections} videoRef={videoRef} />
+        {devPreview ? (
+          <img
+            ref={previewRef}
+            src={env.devPreviewUrl}
+            alt={t.live.video}
+            className="size-full object-cover"
+          />
+        ) : (
+          <WhepVideo
+            stream={stream}
+            label={t.live.video}
+            videoRef={videoRef}
+            className="size-full object-cover"
+          />
+        )}
+        <FaceOverlay detections={detections} videoRef={devPreview ? previewRef : videoRef} />
       </div>
 
       {!showVideo && (
@@ -53,6 +86,14 @@ export function LivePage() {
         <span>{session.active && <StreamStatusBadge status={status} overMedia />}</span>
         <SpeakerToggle enabled={session.audioEnabled} onChange={session.setAudioEnabled} />
       </div>
+
+      {LiveDebugPanel && debugPanelRequested() && (
+        <div className="fixed top-[calc(4rem+env(safe-area-inset-top))] left-4 z-30">
+          <Suspense fallback={null}>
+            <LiveDebugPanel />
+          </Suspense>
+        </div>
+      )}
     </Page>
   )
 }

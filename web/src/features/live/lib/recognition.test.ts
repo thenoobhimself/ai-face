@@ -23,8 +23,10 @@ describe('resolveEvent', () => {
   })
 
   it('applies the sensitivity threshold', () => {
-    expect(resolveEvent(ev('p_sami', 0.7), [sami], 'medium')).toBeNull()
-    expect(resolveEvent(ev('p_sami', 0.7), [sami], 'high')).toBe(sami)
-    expect(resolveEvent(ev('p_sami', 0.8), [sami], 'low')).toBeNull()
+    // 0.5 = similarity exactly at the AI service threshold (voice module scale)
+    expect(resolveEvent(ev('p_sami', 0.55), [sami], 'medium')).toBeNull()
+    expect(resolveEvent(ev('p_sami', 0.55), [sami], 'high')).toBe(sami)
+    expect(resolveEvent(ev('p_sami', 0.65), [sami], 'low')).toBeNull()
+    expect(resolveEvent(ev('p_sami', 0.65), [sami], 'medium')).toBe(sami)
   })
 })

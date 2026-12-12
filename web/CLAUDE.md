@@ -109,9 +109,12 @@ src/
   (WebSocket on `env.aiWsUrl`, auto-reconnect 1 s → 30 s). Messages are validated by
   `parseAiMessage` (one event or an array; invalid items dropped).
   `AiEvent = { type: 'face' | 'voice', person_id, confidence, time, bbox? }`: opaque
-  `person_id` only, no events for "Unknown".
+  `person_id` only, no events for "Unknown". The socket also sends `tracks` messages
+  (`AiTracksMessage`, all faces in view, ~5/s), parsed by `parseAiTracks` and delivered to
+  `onTracks`. Contract and server: `../ai-service/README.md`.
 - **Recognition rule:** `resolveEvent` drops events below `MIN_CONFIDENCE[sensitivity]`
-  (provisional values) and person_ids not in the circle. A wrong name is worse than none.
+  (provisional; scale: 0.5 = at the server threshold, 1.0 = similarity >= 0.75) and
+  person_ids not in the circle. A wrong name is worse than none.
 - **Speech:** `getSpeech()` (shared/speech) wraps `speechSynthesis` (fr-FR voice, max 2
   queued utterances, no-op if unsupported). `createAnnouncer` applies a per-person cooldown
   (`settings.cooldownSeconds`); `settings.audioEnabled` gates it. Speech says the name only.
@@ -120,10 +123,21 @@ src/
   on the pastel background; "Démarrer" while stopped).
 - **Face overlay:** `FaceOverlay` (DOM boxes + glass labels, `aria-live` for new names) maps
   normalized `Detection.bbox` (0..1 of the native frame) through `coverTransform` /
-  `toScreenBox` (`lib/faceDetections.ts`, unit-tested). Data from `useFaceDetections()`, which
-  picks a `FaceDetectionSource`. No real source yet (planned: MediaPipe in-browser boxes + AI
-  WebSocket names matched by IoU). Note: the vision brief's `bbox` may be in pixels: normalize
-  before building a `Detection`.
+  `toScreenBox` (`lib/faceDetections.ts`, unit-tested). Live data: `LiveSessionProvider`
+  keeps the last `tracks` message (cleared after 1.5 s without one) and maps it with
+  `tracksToDetections` (known = circle name + colour, a person_id outside the circle =
+  unknown, pending = faint box without label) into `session.faces`; `useFaceDetections`
+  returns it, or the DEV mock with `?mock=1`.
+- **Dev preview:** `VITE_DEV_PREVIEW=true` (dev only) + a local AI service with
+  `DEV_PREVIEW=true`: `/camera` shows `/ai/preview.mjpg` (the webcam the service reads) in an
+  `<img>` instead of WHEP, so boxes match the picture. `AI_PROXY_TARGET` points the Vite `/ai`
+  proxy at `http://localhost:8000`.
+- **Debug panel:** `?debug=1` (dev only, remembered for the tab, `?debug=0` hides it) shows
+  `dev/LiveDebugPanel.tsx` on `/camera`: WHEP status, AI socket, messages/s, last message age,
+  tracks, last event before filtering (person_id + confidence, `filtré` if rejected), circle
+  size, `/ai/health` (stream, face fps, audio chunks/s) and "Tester la voix". It reads
+  `session.getDebugStats()` on a timer (no re-render per message). Lazy, behind a literal
+  `import.meta.env.DEV`. One-command start: `../scripts/dev.ps1`.
 - **Dev mocks:** with `VITE_MOCK_AI_EVENTS=true` in dev, `features/live/dev/mockAiEvents.ts`
   replaces the socket (random event every 10-20 s). `?mock=1` (dev only, remembered for the
   tab, `?mock=0` to stop) turns on `dev/mockFaceDetections.ts` (Sami + an unknown face).

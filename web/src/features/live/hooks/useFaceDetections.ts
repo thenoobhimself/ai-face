@@ -21,19 +21,28 @@ async function loadSource(): Promise<FaceDetectionSource | null> {
     const m = await import('../dev/mockFaceDetections')
     return m.mockFaceDetectionSource
   }
-  // TODO: in-browser detection (MediaPipe) + AI server names matched to boxes.
   return null
 }
 
 /** True when the DEV face mock is on (lets the overlay render without a stream). */
 export const isMockFaces = (): boolean => import.meta.env.DEV && mockFacesRequested()
 
-/** Faces on the current frame. Empty when disabled or when no source is available. */
-export function useFaceDetections({ enabled }: { enabled: boolean }): Detection[] {
-  const [detections, setDetections] = useState<Detection[]>([])
+/**
+ * Faces on the current frame: the DEV mock when `?mock=1`, otherwise `live` (the AI
+ * service tracks from the live session). Empty when disabled.
+ */
+export function useFaceDetections({
+  enabled,
+  live,
+}: {
+  enabled: boolean
+  live: Detection[]
+}): Detection[] {
+  const [mockDetections, setDetections] = useState<Detection[]>([])
+  const mock = isMockFaces()
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || !mock) return
     let stop: (() => void) | undefined
     let cancelled = false
     void loadSource().then((source) => {
@@ -44,7 +53,10 @@ export function useFaceDetections({ enabled }: { enabled: boolean }): Detection[
       stop?.()
       setDetections([])
     }
-  }, [enabled])
+  }, [enabled, mock])
 
-  return detections
+  if (!enabled) return NONE
+  return mock ? mockDetections : live
 }
+
+const NONE: Detection[] = []

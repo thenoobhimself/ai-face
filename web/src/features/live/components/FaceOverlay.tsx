@@ -6,8 +6,8 @@ import { coverTransform, labelPlacement, toScreenBox, type Detection } from '../
 
 interface FaceOverlayProps {
   detections: readonly Detection[]
-  /** the <video> this layer sits exactly on top of (same box, object-fit: cover) */
-  videoRef: RefObject<HTMLVideoElement | null>
+  /** the <video> (or dev preview <img>) this layer sits exactly on top of (same box, object-fit: cover) */
+  videoRef: RefObject<HTMLVideoElement | HTMLImageElement | null>
   /** px kept free at the top (status pill): labels flip below the box there */
   safeTop?: number
   className?: string
@@ -23,20 +23,20 @@ interface Size {
 const LABEL_HEIGHT = 34
 const FADE_OUT_MS = 200
 
+const nativeSize = (el: HTMLVideoElement | HTMLImageElement) =>
+  el instanceof HTMLVideoElement
+    ? { vw: el.videoWidth, vh: el.videoHeight }
+    : { vw: el.naturalWidth, vh: el.naturalHeight }
+
 /** Tracks the element size and the native frame size (both change at runtime). */
-function useVideoGeometry(videoRef: RefObject<HTMLVideoElement | null>): Size {
+function useVideoGeometry(videoRef: RefObject<HTMLVideoElement | HTMLImageElement | null>): Size {
   const [size, setSize] = useState<Size>({ cw: 0, ch: 0, vw: 0, vh: 0 })
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
     const update = () =>
       setSize((prev) => {
-        const next = {
-          cw: video.clientWidth,
-          ch: video.clientHeight,
-          vw: video.videoWidth,
-          vh: video.videoHeight,
-        }
+        const next = { cw: video.clientWidth, ch: video.clientHeight, ...nativeSize(video) }
         return prev.cw === next.cw &&
           prev.ch === next.ch &&
           prev.vw === next.vw &&
@@ -51,7 +51,10 @@ function useVideoGeometry(videoRef: RefObject<HTMLVideoElement | null>): Size {
     ro.observe(video)
     video.addEventListener('loadedmetadata', update)
     video.addEventListener('resize', update)
+    // MJPEG <img> (dev preview) fires no reliable event when its first frame arrives
+    const poll = video instanceof HTMLImageElement ? setInterval(update, 1000) : undefined
     return () => {
+      clearInterval(poll)
       ro.disconnect()
       video.removeEventListener('loadedmetadata', update)
       video.removeEventListener('resize', update)
@@ -87,7 +90,8 @@ function usePresence(detections: readonly Detection[]) {
 /**
  * Face boxes + name labels drawn over the live video with DOM elements (crisp text,
  * cheap transforms). Known person: signature-colour box with glow + glass label.
- * Unknown face: thin dashed white box + "Inconnu". New names are announced politely
+ * Unknown face: thin dashed white box + "Inconnu". Pending (the AI is still deciding):
+ * faint thin box, no label. New names are announced politely
  * to screen readers.
  */
 export function FaceOverlay({ detections, videoRef, safeTop = 64, className }: FaceOverlayProps) {
@@ -127,6 +131,7 @@ export function FaceOverlay({ detections, videoRef, safeTop = 64, className }: F
           items.map(({ d, out }) => {
             const box = toScreenBox(d.bbox, transform)
             const known = d.name !== undefined
+            const pending = !known && d.status === 'pending'
             const s = known ? signatureStyles[d.color ?? 'amber'] : undefined
             const place = labelPlacement(box, LABEL_HEIGHT, safeTop)
             return (
@@ -147,26 +152,30 @@ export function FaceOverlay({ detections, videoRef, safeTop = 64, className }: F
                     'size-full rounded-2xl',
                     s
                       ? `border-[2.5px] ${s.border} ${s.halo}`
-                      : 'border-[1.5px] border-dashed border-white/70',
+                      : pending
+                        ? 'border border-white/35'
+                        : 'border-[1.5px] border-dashed border-white/70',
                   )}
                 />
-                <div
-                  className={cn(
-                    'absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white bg-white/70 whitespace-nowrap text-ink shadow-glass backdrop-blur-md',
-                    place === 'above' ? 'bottom-full mb-2' : 'top-full mt-2',
-                    known ? 'h-[34px] px-3 text-[14px]' : 'h-7 px-2.5 text-[12px] font-semibold',
-                  )}
-                >
-                  {s && <span className={cn('size-2 rounded-full', s.dot)} />}
-                  {known ? (
-                    <>
-                      <span className="font-bold">{d.name}</span>
-                      {d.relation && <span className="text-ink-2">{d.relation}</span>}
-                    </>
-                  ) : (
-                    t.live.unknownFace
-                  )}
-                </div>
+                {!pending && (
+                  <div
+                    className={cn(
+                      'absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white bg-white/70 whitespace-nowrap text-ink shadow-glass backdrop-blur-md',
+                      place === 'above' ? 'bottom-full mb-2' : 'top-full mt-2',
+                      known ? 'h-[34px] px-3 text-[14px]' : 'h-7 px-2.5 text-[12px] font-semibold',
+                    )}
+                  >
+                    {s && <span className={cn('size-2 rounded-full', s.dot)} />}
+                    {known ? (
+                      <>
+                        <span className="font-bold">{d.name}</span>
+                        {d.relation && <span className="text-ink-2">{d.relation}</span>}
+                      </>
+                    ) : (
+                      t.live.unknownFace
+                    )}
+                  </div>
+                )}
               </div>
             )
           })}

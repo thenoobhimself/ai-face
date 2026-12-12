@@ -67,6 +67,9 @@ export function createSpeechService(options: SpeechOptions = {}): SpeechService 
   return {
     supported: true,
     speak(text) {
+      // Chrome sometimes never fires onend: if nothing is playing or queued, the counter
+      // is stale and would block every later announcement.
+      if (synth.speaking === false && synth.pending === false) outstanding = 0
       if (outstanding >= maxQueue) return false
       const u = utter(text)
       outstanding++

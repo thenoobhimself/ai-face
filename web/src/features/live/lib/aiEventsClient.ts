@@ -3,7 +3,7 @@
  * Framework-agnostic; useAiEvents binds it to React and the browser lifecycle.
  */
 import { backoffDelay } from '@/shared/lib/backoff'
-import type { AiEvent } from '../types'
+import type { AiEvent, AiTracksMessage } from '../types'
 import { parseAiMessage } from './parseAiEvent'
 
 export type AiConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'mock'
@@ -11,6 +11,8 @@ export type AiConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting'
 export interface AiEventsClientOptions {
   url: string
   onEvent: (event: AiEvent) => void
+  /** All faces in view, several times a second (boxes on /camera). */
+  onTracks?: (message: AiTracksMessage) => void
   minRetryMs?: number
   maxRetryMs?: number
   createSocket?: (url: string) => WebSocket
@@ -32,6 +34,7 @@ export class AiEventsClient {
       maxRetryMs: 30_000,
       createSocket: (url) => new WebSocket(url),
       random: Math.random,
+      onTracks: () => {},
       ...options,
     }
   }
@@ -89,7 +92,10 @@ export class AiEventsClient {
     }
     ws.onmessage = (e: MessageEvent) => {
       if (this.socket !== ws) return
-      for (const event of parseAiMessage(e.data)) this.opts.onEvent(event)
+      for (const message of parseAiMessage(e.data)) {
+        if (message.type === 'tracks') this.opts.onTracks(message)
+        else this.opts.onEvent(message)
+      }
     }
     ws.onclose = () => {
       if (this.socket !== ws) return

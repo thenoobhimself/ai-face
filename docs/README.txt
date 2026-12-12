@@ -31,7 +31,7 @@ Osmo Pocket 3 --Wi-Fi/hotspot (internet)--> RTMP :1935
                          AWS EC2 (public IP + domain)
                          ├─ MediaMTX   : RTMP in → WebRTC (WHEP) out
                          ├─ Caddy      : HTTPS :443, serves web app, proxies /live/* → :8889 (and /ai/* → AI service, later)
-                         └─ AI service : Python (planned) reads stream locally, sends events over WebSocket
+                         └─ AI service : Python (ai-service/, FastAPI :8000) reads the stream locally (RTSP), sends events over WebSocket
                                                |
                  WebRTC video + recognition events (WebSocket /ai/ws)
                                                ↓
@@ -43,9 +43,13 @@ Why this design:
 - The server has a public IP, so no STUN is needed. TURN is only needed if a client network blocks UDP (TCP fallback on 8189 comes first).
 AI placement decision:
 - Now: AI runs on the server (Python, InsightFace/OpenCV for faces; a speaker model for voices). The stream is already there, the phone stays light, simpler to build.
-- Rule: AI is a separate service that only emits events. Contract (used by the web app):
-  { "type": "face" | "voice", "person_id": "<opaque id>", "confidence": 0.92, "time": <timestamp>, "bbox": [...] (face only, optional) }
-  One event or an array per message. Opaque person_id only (no names), no events for "Unknown". The web app maps person_id → name from the user's circle and drops low-confidence events.
+- Rule: AI is a separate service that only emits events. Contract (WebSocket /ai/ws, one message or an array; details in ai-service/README.md):
+  face:   { "type": "face", "person_id": "<opaque id>", "confidence": 0.92, "time": <unix s>, "bbox": [x1, y1, x2, y2] }
+  voice:  { "type": "voice", "person_id": "<opaque id>", "confidence": 0.81, "time": <unix s> }
+  tracks: { "type": "tracks", "time": <unix s>, "tracks": [ { "track_id": 5, "status": "pending" | "known" | "unknown", "person_id": "<opaque id>" | null, "bbox": [x1, y1, x2, y2] } ] }
+  bbox is normalized 0..1 of the processed frame. face/voice = a confirmed recognition (voted + cooled down) → name shown and announced. tracks = every processed frame (~5/s), all faces in view → boxes on /camera (known = name from the circle, unknown = "Inconnu", pending = faint box).
+  Opaque person_id only (no names), no face/voice events for "Unknown". The web app maps person_id → name from the user's circle and drops low-confidence events.
+  confidence: same readable scale for face and voice: 0.5 = similarity exactly at the server threshold, 1.0 = similarity >= 0.75. Web filter MIN_CONFIDENCE: low 0.7, medium 0.6, high 0.5 (provisional).
 - Later: AI can move on-device (mobile app) for privacy/scale without changing the video pipeline, web app, or database.
 Team briefs (standalone Python modules, no DB/API/web):
 - docs/VISION_TEAM_BRIEF.md: face detection, enrollment, recognition, tracking, evaluation.
@@ -53,6 +57,7 @@ Team briefs (standalone Python modules, no DB/API/web):
 Team deliveries (integrated into main on 2026-12-12):
 - Voice module: DELIVERED → ai-service/modules/voice/ (package `voice`; see its README.md and REPORT.md). Match threshold 0.45 (cosine), wearer voice excluded. Tests: 21 passed.
 - Vision core: DELIVERED → ai-service/modules/vision/vision_core/ (renamed from the team's `app` package; only the recognition core was kept, their FastAPI service, events and storage were not). InsightFace buffalo_l, match threshold 0.45 + margin 0.06 (to CALIBRATE with scripts/calibrate.py), IoU tracker + temporal voting. Tests: 8 passed.
+  The insightface package needs a C++ compiler to install (no Windows wheel): the AI service runs the same buffalo_l ONNX models with onnxruntime (ai-service/app/recognizers/onnx_face.py, FACE_ANALYZER=onnx, default).
 - Supabase backend: DELIVERED → supabase/ (schema, RLS, RPCs, cron, seed; contract in supabase/API.md, diagram in supabase/ERD.md, report in supabase/TESTING.md). This is the schema of reference. Tests (npm test in supabase/): 66 PostgreSQL assertions + 3 concurrency scenarios passed.
 
 4. Current infrastructure (LIVE — video working end-to-end)
@@ -94,7 +99,9 @@ faceview.duckdns.org {
   handle /live/* {
     reverse_proxy localhost:8889
   }
-  # handle /ai/* { reverse_proxy localhost:8000 }   # when the AI service exists
+  handle /ai/* {
+    reverse_proxy localhost:8000
+  }
   handle {
     root * /var/www/faceconnect
     try_files {path} /index.html
@@ -106,7 +113,7 @@ URLs:
 - Camera (Mimo RTMP URL): rtmp://faceview.duckdns.org:1935/live/osmo (720p / 30 fps)
 - Web app: https://faceview.duckdns.org
 - WHEP endpoint: https://faceview.duckdns.org/live/osmo/whep
-- AI WebSocket (planned): wss://faceview.duckdns.org/ai/ws
+- AI WebSocket: wss://faceview.duckdns.org/ai/ws (health: https://faceview.duckdns.org/ai/health), once the AI service is deployed (ai-service/README.md)
 - Local stream for the AI service (on server): rtsp://localhost:8554/live/osmo
 Daily usage:
 1. Turn on the camera and connect it to a Wi-Fi/hotspot with internet.
@@ -146,14 +153,14 @@ Route | Purpose
 Live session: one session for the whole app (keeps running while switching tabs). WHEP player with auto-reconnect (backoff, ICE grace, stall watchdog), AI events over WebSocket (auto-reconnect), recognition filter (min confidence per sensitivity + circle only), speech via speechSynthesis (fr-FR, per-person cooldown, name only), wake lock.
 PWA: installable, service worker caches the app shell only (no API data, photos or media), update prompt (never auto-reloads during a live session), offline banner.
 Dev mocks: VITE_MOCK_AI_EVENTS=true (fake recognition events every 10-20 s), ?mock=1 on /camera (fake face boxes). Dev-only, absent from production builds.
+Local AI service: AI_PROXY_TARGET=http://localhost:8000 (Vite proxies /ai there), VITE_MOCK_AI_EVENTS=false; VITE_DEV_PREVIEW=true + DEV_PREVIEW=true in ai-service shows on /camera the webcam the service reads (a Windows webcam cannot be opened twice), so the boxes match the picture.
 Commands (in web/): npm run dev (http://localhost:5173, also on the LAN; proxies /live and /ai to faceview.duckdns.org) | npm run build | npm test | npm run lint | npm run typecheck | npm run format
 Definition of done for any change: typecheck, lint, format:check, test, build all pass.
 Env: web/.env (git-ignored), documented in web/.env.example. VITE_* values are public (bundled): never put a secret there.
 Known limitations (mock adapter):
 - Accounts, circle and invitations live in each browser's localStorage. A join link only works in the browser that created it, so a real guest on another phone cannot join yet.
 - Photos are captured and counted but not uploaded (no enrollment service yet).
-- No real AI events yet (needs the Python AI service behind /ai/ws).
-- Face boxes: overlay is built, no real detection source yet (planned: MediaPipe in-browser boxes + AI names matched by IoU).
+- Real AI events and face boxes come from ai-service (tracks message). Boxes are drawn on the WHEP picture: the AI reads the same stream on the server, with a small time offset.
 
 7. Roadmap
 [x] Validate live transmission (Osmo → AWS MediaMTX → WebRTC → phone, any network)
@@ -167,11 +174,12 @@ Known limitations (mock adapter):
 [x] Supabase backend delivered by the DB team (supabase/, contract in supabase/API.md)
 [x] Voice module delivered (ai-service/modules/voice/)
 [x] Vision core delivered (ai-service/modules/vision/vision_core/)
-[ ] Python AI service (ai-service/app: one process, face + voice workers on the camera stream) → WebSocket events on /ai/ws
+[x] Python AI service (ai-service/: one process, PyAV reader + face worker (vision_core) + voice worker (voice module)) → /ai/ws face, voice and tracks; local enrollment script; web /camera boxes from tracks
+[ ] Deploy the AI service on the server (ai-service/README.md: venv, systemd faceconnect-ai, Caddy /ai/*) and resize the instance
 [ ] Supabase adapter in web/src/services/supabase/ (same interfaces as the mock, real RPCs from supabase/API.md)
 [ ] Enrollment: upload guest photos → embeddings (face) and voice samples → speaker embeddings; discard raw media
 [ ] Real face boxes source on /camera; latency measurement; privacy hardening
-Capacity note: t4g.small (2 GB RAM) may be too small for AI. Upgrade to t4g.medium if needed (uses credits faster).
+Capacity note: the AI service needs ~1.2-1.5 GB RAM (PyTorch + ECAPA, onnxruntime + buffalo_l) and steady CPU. t4g.small (2 GB, burstable) is too small: t4g.medium minimum, c7g.large recommended for demo day (see ai-service/README.md).
 
 8. Privacy and security requirements
 - Stream currently has no authentication: Step 0 is mandatory before sharing the link.
@@ -193,12 +201,13 @@ Capacity note: t4g.small (2 GB RAM) may be too small for AI. Upgrade to t4g.medi
 - web/ : React PWA (see web/CLAUDE.md)
 - ai-service/modules/voice/ : voice team module (package `voice`, tests in tests/)
 - ai-service/modules/vision/ : vision core (package `vision_core`, tests in tests/, dev scripts calibrate.py, enroll_folder.py, live_preview.py in scripts/)
-- ai-service/ (to come) : FastAPI AI service that wires both modules to the stream and /ai/ws
+- ai-service/ : FastAPI AI service (app/), wires both modules to the stream and /ai/ws; scripts/ (download_models.py, enroll_local.py, list_devices.py), deploy/ (systemd, Caddy), README.md (run on Windows, deploy on AWS)
+- ai-service/data/circle.json : local enrolled embeddings (biometric data, git-ignored)
 - supabase/ : DB team backend (migrations, RLS tests, seed, API.md, ERD.md, TESTING.md, BACKEND_README.md; scripts/ with test-local.mjs and test-remote.py; npm test runs in supabase/)
 - docs/README.txt : this file (source of truth)
 - docs/DEPLOY.md : build + deploy the web app
 - docs/VISION_TEAM_BRIEF.md, docs/VOICE_TEAM_BRIEF.md : AI team briefs and event contract
-Run the module tests: cd ai-service/modules && python -m pytest -q voice/tests vision/tests
+Run the AI tests: cd ai-service && .venv\Scripts\python -m pytest -q tests modules/voice/tests modules/vision/tests
 - docs/whep-player-reference.html : original WHEP test player (reference for the Live page)
 - CLAUDE.md : instructions for Claude Code
 

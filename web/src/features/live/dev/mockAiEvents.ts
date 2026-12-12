@@ -23,7 +23,7 @@ function makeEvent(personId: string, type: AiEvent['type']): AiEvent {
     confidence: Math.round((0.8 + Math.random() * 0.18) * 100) / 100,
     time: Date.now() / 1000,
   }
-  if (type === 'face') event.bbox = [420, 160, 620, 400]
+  if (type === 'face') event.bbox = [0.33, 0.22, 0.48, 0.56]
   return event
 }
 

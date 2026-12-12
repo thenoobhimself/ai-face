@@ -19,6 +19,12 @@ export const env = {
   aiWsUrl: e.VITE_AI_WS_URL || '/ai/ws',
   /** The mock AI emitter can never run in a production build. */
   mockAiEvents: e.DEV && e.VITE_MOCK_AI_EVENTS === 'true',
+  /**
+   * DEV ONLY: /camera shows the frames the LOCAL AI service reads (its webcam, MJPEG) instead
+   * of the WHEP stream, so the boxes match the picture. Needs DEV_PREVIEW=true in ai-service.
+   */
+  devPreview: e.DEV && e.VITE_DEV_PREVIEW === 'true',
+  devPreviewUrl: '/ai/preview.mjpg',
   supabaseUrl: e.VITE_SUPABASE_URL ?? '',
   supabaseAnonKey: e.VITE_SUPABASE_ANON_KEY ?? '',
 } as const

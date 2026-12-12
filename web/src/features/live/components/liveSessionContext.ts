@@ -1,7 +1,26 @@
 import { createContext, use } from 'react'
 import type { AiConnectionStatus } from '../lib/aiEventsClient'
+import type { Detection } from '../lib/faceDetections'
 import type { Recognition } from '../lib/recognition'
 import type { WhepState } from '../lib/whepClient'
+
+/**
+ * Live diagnostics for the dev debug panel. Mutated in place (no re-render per message):
+ * the panel samples it on a timer.
+ */
+export interface LiveDebugStats {
+  /** AI messages received since the session started (events + tracks). */
+  messages: number
+  lastMessageAt: number | null
+  tracksCount: number
+  /** Last face/voice event BEFORE the circle/sensitivity filter, and whether it passed. */
+  lastEvent: {
+    type: 'face' | 'voice'
+    personId: string
+    confidence: number
+    accepted: boolean
+  } | null
+}
 
 export interface LiveSession {
   active: boolean
@@ -14,7 +33,13 @@ export interface LiveSession {
   current: Recognition | null
   /** Recent recognitions, newest first. In memory only, never persisted. */
   recent: Recognition[]
+  /** Faces in view from the AI service, resolved against the circle (overlay boxes). */
+  faces: Detection[]
   audioEnabled: boolean
+  /** Circle size known to the app (person_id -> name). */
+  circleSize: number
+  /** Current diagnostics (dev debug panel; read it from a timer, not during render). */
+  getDebugStats: () => LiveDebugStats
   setAudioEnabled: (enabled: boolean) => void
 }
 

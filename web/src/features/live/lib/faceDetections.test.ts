@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { coverTransform, labelPlacement, toScreenBox } from './faceDetections'
+import type { CircleMember } from '@/services'
+import { coverTransform, labelPlacement, toScreenBox, tracksToDetections } from './faceDetections'
 
 describe('coverTransform', () => {
   it('crops the sides of a 16:9 video in a portrait viewport', () => {
@@ -49,5 +50,51 @@ describe('labelPlacement', () => {
   it('goes below when the box touches the top', () => {
     expect(labelPlacement({ x: 0, y: 30, width: 50, height: 50 }, 32, 0)).toBe('below')
     expect(labelPlacement({ x: 0, y: 200, width: 50, height: 50 }, 32, 0)).toBe('above')
+  })
+})
+
+describe('tracksToDetections', () => {
+  const sami: CircleMember = {
+    id: 'p_sami',
+    displayName: 'Sami',
+    relationship: 'family',
+    enrolledAt: '2026-12-01T00:00:00Z',
+    photoCount: 4,
+    color: 'teal',
+  }
+  const label = (r: string) => `rel:${r}`
+
+  it('names circle members, keeps unknown and pending faces anonymous', () => {
+    const out = tracksToDetections(
+      [
+        { track_id: 1, status: 'known', person_id: 'p_sami', bbox: [0.1, 0.1, 0.2, 0.3] },
+        { track_id: 2, status: 'unknown', person_id: null, bbox: [0.5, 0.1, 0.6, 0.3] },
+        { track_id: 3, status: 'pending', person_id: null, bbox: [0.7, 0.1, 0.8, 0.3] },
+      ],
+      [sami],
+      label,
+    )
+    expect(out).toEqual([
+      {
+        id: 't1',
+        bbox: [0.1, 0.1, 0.2, 0.3],
+        status: 'known',
+        personId: 'p_sami',
+        name: 'Sami',
+        relation: 'rel:family',
+        color: 'teal',
+      },
+      { id: 't2', bbox: [0.5, 0.1, 0.6, 0.3], status: 'unknown' },
+      { id: 't3', bbox: [0.7, 0.1, 0.8, 0.3], status: 'pending' },
+    ])
+  })
+
+  it('shows a "known" person outside the circle as unknown (revoked member)', () => {
+    const [d] = tracksToDetections(
+      [{ track_id: 9, status: 'known', person_id: 'p_gone', bbox: [0, 0, 0.1, 0.1] }],
+      [sami],
+      label,
+    )
+    expect(d).toEqual({ id: 't9', bbox: [0, 0, 0.1, 0.1], status: 'unknown' })
   })
 })

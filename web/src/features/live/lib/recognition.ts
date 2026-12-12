@@ -4,13 +4,14 @@ import type { AiEvent } from '../types'
 /**
  * Client-side minimum confidence per sensitivity setting. The AI service applies its
  * own calibrated thresholds; this is a second, user-controlled filter.
- * "high" sensitivity = recognizes more readily. PROVISIONAL until the vision/voice
- * teams publish their confidence mapping (REPORT.md).
+ * "high" sensitivity = recognizes more readily.
+ * Scale (voice module, same mapping for faces in the AI service): 0.5 = similarity exactly
+ * at the server threshold, 1.0 = similarity >= 0.75. PROVISIONAL until calibration.
  */
 export const MIN_CONFIDENCE: Record<Sensitivity, number> = {
-  low: 0.85,
-  medium: 0.75,
-  high: 0.6,
+  low: 0.7,
+  medium: 0.6,
+  high: 0.5,
 }
 
 export interface Recognition {

@@ -47,4 +47,13 @@ describe('FaceOverlay', () => {
     const live = container.querySelector('[aria-live="polite"]')!
     expect(live).toHaveTextContent('Sami, Ton frère')
   })
+
+  it('draws a pending face as a faint box without any label', () => {
+    const videoRef = createRef<HTMLVideoElement>() as { current: HTMLVideoElement | null }
+    videoRef.current = fakeVideo()
+    const pending: Detection = { id: 'f3', bbox: [0.4, 0.4, 0.5, 0.6], status: 'pending' }
+    const { container } = render(<FaceOverlay detections={[pending]} videoRef={videoRef} />)
+    expect(screen.queryByText('Inconnu')).not.toBeInTheDocument()
+    expect(container.querySelector('.border-white\\/35')).not.toBeNull()
+  })
 })

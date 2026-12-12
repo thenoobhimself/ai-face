@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseAiEvent, parseAiMessage } from './parseAiEvent'
+import { parseAiEvent, parseAiMessage, parseAiTracks } from './parseAiEvent'
 
 const valid = {
   type: 'face',
@@ -42,5 +42,40 @@ describe('parseAiMessage', () => {
     expect(parseAiMessage(JSON.stringify([valid, { nope: 1 }, valid]))).toHaveLength(2)
     expect(parseAiMessage('{oops')).toEqual([])
     expect(parseAiMessage(new ArrayBuffer(2))).toEqual([])
+  })
+})
+
+describe('tracks messages', () => {
+  const tracks = {
+    type: 'tracks',
+    time: 12.5,
+    tracks: [
+      { track_id: 1, status: 'known', person_id: 'p1', bbox: [0.1, 0.2, 0.3, 0.4] },
+      { track_id: 2, status: 'unknown', person_id: null, bbox: [0.5, 0.5, 0.6, 0.7] },
+      { track_id: 3, status: 'pending', person_id: null, bbox: [0, 0, 0.1, 0.1] },
+    ],
+  }
+
+  it('parses tracks next to events in one array', () => {
+    const out = parseAiMessage(JSON.stringify([tracks, valid]))
+    expect(out.map((m) => m.type)).toEqual(['tracks', 'face'])
+    expect(parseAiTracks(tracks)?.tracks).toHaveLength(3)
+  })
+
+  it('drops invalid tracks and never keeps a person_id outside "known"', () => {
+    const parsed = parseAiTracks({
+      ...tracks,
+      tracks: [
+        { track_id: 1, status: 'known', person_id: null, bbox: [0, 0, 0.1, 0.1] },
+        { track_id: 2, status: 'unknown', person_id: 'leak', bbox: [0, 0, 0.1, 0.1] },
+        { track_id: 3, status: 'known', person_id: 'p1', bbox: [0, 0, 640, 480] },
+        { track_id: 4, status: 'weird', person_id: null, bbox: [0, 0, 0.1, 0.1] },
+      ],
+    })
+    expect(parsed?.tracks).toEqual([
+      { track_id: 1, status: 'unknown', person_id: null, bbox: [0, 0, 0.1, 0.1] },
+      { track_id: 2, status: 'unknown', person_id: null, bbox: [0, 0, 0.1, 0.1] },
+    ])
+    expect(parseAiTracks({ type: 'tracks', time: 'now', tracks: [] })).toBeNull()
   })
 })

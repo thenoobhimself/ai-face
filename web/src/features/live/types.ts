@@ -13,6 +13,26 @@ export interface AiEvent {
   confidence: number
   /** Unix time, seconds */
   time: number
-  /** face only: [x1, y1, x2, y2] in source-frame pixels */
+  /** face only: [x1, y1, x2, y2] normalized 0..1 relative to the processed frame */
   bbox?: [number, number, number, number]
 }
+
+/** One face currently in view (AI service tracker). */
+export interface AiTrack {
+  track_id: number
+  /** pending = still voting; known = circle member (person_id set); unknown = not in the circle */
+  status: 'pending' | 'known' | 'unknown'
+  person_id: string | null
+  /** [x1, y1, x2, y2] normalized 0..1 */
+  bbox: [number, number, number, number]
+}
+
+/** Sent for every processed frame: all faces in view, to draw a box for each. */
+export interface AiTracksMessage {
+  type: 'tracks'
+  /** Unix time, seconds */
+  time: number
+  tracks: AiTrack[]
+}
+
+export type AiMessage = AiEvent | AiTracksMessage

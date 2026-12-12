@@ -1,0 +1,32 @@
+# FACEConnect AI service: service + vision core + voice module. Python 3.11-3.13.
+# CPU-only PyTorch (much smaller); the extra index also serves Linux ARM64 wheels.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# --- Service ---
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+av==19.1.0                       # PyAV: RTSP / file / webcam+mic decoding (FFmpeg bundled)
+numpy==2.2.6
+opencv-python-headless==5.1.0.95
+
+# --- Vision core (InsightFace buffalo_l models run with onnxruntime, see app/recognizers/onnx_face.py)
+onnxruntime==1.32.0
+# insightface==0.7.3             # optional (FACE_ANALYZER=insightface): needs a C++ compiler to install
+
+# --- Voice module (pins from modules/voice/requirements.txt; torch 2.6 for Python 3.13 wheels)
+torch==2.6.0
+torchaudio==2.6.0
+speechbrain==1.0.3
+silero-vad==5.1.2
+huggingface_hub==0.36.2
+requests==2.34.2
+soundfile==0.14.0
+
+# --- Local enrollment from the microphone (scripts/enroll_local.py --record-voice)
+sounddevice==0.5.6
+
+# --- Tests ---
+pytest==9.2.0
+httpx==0.29.0

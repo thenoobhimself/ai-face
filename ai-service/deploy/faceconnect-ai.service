@@ -1,0 +1,21 @@
+[Unit]
+Description=FACEConnect AI service (face + voice recognition, /ai/ws)
+After=network-online.target mediamtx.service
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/faceconnect-ai
+# Settings are read from /home/ubuntu/faceconnect-ai/.env by the app itself.
+ExecStart=/home/ubuntu/faceconnect-ai/.venv/bin/python -m app.main
+Restart=always
+RestartSec=3
+# Keep CPU for MediaMTX and Caddy: limit the math libraries' threads.
+Environment=OMP_NUM_THREADS=2
+Environment=PYTHONUNBUFFERED=1
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

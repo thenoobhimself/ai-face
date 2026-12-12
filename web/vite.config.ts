@@ -12,6 +12,8 @@ export default defineConfig(({ mode }) => {
   // '' prefix: also load non-VITE_ vars. DEV_PROXY_TARGET is never exposed to the client.
   const env = loadEnv(mode, process.cwd(), '')
   const target = env.DEV_PROXY_TARGET || 'https://faceview.duckdns.org'
+  // AI service: the server by default, or a local one (AI_PROXY_TARGET=http://localhost:8000).
+  const aiTarget = env.AI_PROXY_TARGET || target
 
   return {
     plugins: [
@@ -68,7 +70,12 @@ export default defineConfig(({ mode }) => {
       proxy: {
         // Regex keys: match /live/... and /ai/... only, never an app route.
         '^/live/': { target, changeOrigin: true, secure: true },
-        '^/ai/': { target, changeOrigin: true, secure: true, ws: true },
+        '^/ai/': {
+          target: aiTarget,
+          changeOrigin: true,
+          secure: aiTarget.startsWith('https:'),
+          ws: true,
+        },
       },
     },
     test: {

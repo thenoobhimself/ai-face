@@ -2,17 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useCircleMembers } from '@/features/circle/api/circle'
 import { useSettings, useUpdateSettings } from '@/features/settings/api/settings'
 import { env } from '@/shared/config/env'
+import { useT } from '@/shared/i18n'
 import { useWakeLock } from '@/shared/hooks/useWakeLock'
 import { randomId } from '@/shared/lib/id'
 import { createAnnouncer, getSpeech } from '@/shared/speech'
 import { useAiEvents } from '../hooks/useAiEvents'
 import { useWhepPlayer } from '../hooks/useWhepPlayer'
+import { tracksToDetections } from '../lib/faceDetections'
 import { resolveEvent, type Recognition } from '../lib/recognition'
-import type { AiEvent } from '../types'
-import { LiveSessionContext, type LiveSession } from './liveSessionContext'
+import type { AiEvent, AiTrack, AiTracksMessage } from '../types'
+import { LiveSessionContext, type LiveDebugStats, type LiveSession } from './liveSessionContext'
 
 const BANNER_MS = 8000
 const RECENT_MAX = 5
+/** Boxes disappear if the AI service stops sending tracks (camera or service down). */
+const TRACKS_STALE_MS = 1500
 
 /**
  * One live session for the whole authenticated app: the video connection and the
@@ -22,8 +26,17 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(false)
   const [current, setCurrent] = useState<Recognition | null>(null)
   const [recent, setRecent] = useState<Recognition[]>([])
+  const [tracks, setTracks] = useState<AiTrack[]>([])
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const tracksTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const t = useT()
   const [announcer] = useState(() => createAnnouncer(getSpeech()))
+  const debug = useRef<LiveDebugStats>({
+    messages: 0,
+    lastMessageAt: null,
+    tracksCount: 0,
+    lastEvent: null,
+  })
 
   const { data: members = [] } = useCircleMembers()
   const { settings } = useSettings()
@@ -34,6 +47,14 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
 
   const onEvent = (event: AiEvent) => {
     const member = resolveEvent(event, members, settings.sensitivity)
+    debug.current.messages++
+    debug.current.lastMessageAt = Date.now()
+    debug.current.lastEvent = {
+      type: event.type,
+      personId: event.person_id,
+      confidence: event.confidence,
+      accepted: member !== null,
+    }
     if (!member) return
     const recognition: Recognition = {
       id: randomId(),
@@ -54,15 +75,31 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const onTracks = (message: AiTracksMessage) => {
+    debug.current.messages++
+    debug.current.lastMessageAt = Date.now()
+    debug.current.tracksCount = message.tracks.length
+    setTracks(message.tracks)
+    if (tracksTimer.current) clearTimeout(tracksTimer.current)
+    tracksTimer.current = setTimeout(() => setTracks([]), TRACKS_STALE_MS)
+  }
+
   const personIds = useMemo(() => members.map((m) => m.id), [members])
-  const { status: aiStatus } = useAiEvents({ enabled: active, onEvent, personIds })
+  const { status: aiStatus } = useAiEvents({ enabled: active, onEvent, onTracks, personIds })
+  const faces = useMemo(
+    () => (active ? tracksToDetections(tracks, members, (r) => t.relationships[r]) : []),
+    [active, tracks, members, t],
+  )
 
   useEffect(
     () => () => {
       if (bannerTimer.current) clearTimeout(bannerTimer.current)
+      if (tracksTimer.current) clearTimeout(tracksTimer.current)
     },
     [],
   )
+
+  const getDebugStats = useCallback(() => debug.current, [])
 
   const start = useCallback(() => {
     getSpeech().unlock()
@@ -72,6 +109,7 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
   const stop = useCallback(() => {
     setActive(false)
     setCurrent(null)
+    setTracks([])
     getSpeech().cancel()
     announcer.reset()
   }, [announcer])
@@ -93,7 +131,10 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     aiStatus,
     current,
     recent,
+    faces,
     audioEnabled: settings.audioEnabled,
+    circleSize: members.length,
+    getDebugStats,
     setAudioEnabled,
   }
 
