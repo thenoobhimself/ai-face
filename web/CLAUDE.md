@@ -128,6 +128,12 @@ src/
   `tracksToDetections` (known = circle name + colour, a person_id outside the circle =
   unknown, pending = faint box without label) into `session.faces`; `useFaceDetections`
   returns it, or the DEV mock with `?mock=1`.
+- **Voice:** an accepted `voice` event shows a `VoiceToasts` toast ("🎙 X parle" + relationship,
+  max 2 stacked, ~4.5 s, `aria-live` polite, static under reduced motion) even if the person
+  is not in view. Face and voice of the same person within 5 s (`lib/voiceMatch.ts`) add a
+  "visage + voix" badge on the face label for 5 s. Announcements share one cooldown per
+  person (announcer key = member id), whatever the source. Home lists `recent` with an
+  eye (face) or mic (voice) icon.
 - **Dev preview:** `VITE_DEV_PREVIEW=true` (dev only) + a local AI service with
   `DEV_PREVIEW=true`: `/camera` shows `/ai/preview.mjpg` (the webcam the service reads) in an
   `<img>` instead of WHEP, so boxes match the picture. `AI_PROXY_TARGET` points the Vite `/ai`

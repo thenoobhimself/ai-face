@@ -26,6 +26,7 @@ log = logging.getLogger(__name__)
 
 SAMPLE_RATE = 16000
 AUDIO_QUEUE = 50  # ~10 s of 200 ms chunks
+AUDIO_REANCHOR_S = 3.0
 
 
 class LatestFrame:
@@ -130,6 +131,11 @@ class MediaReader:
             pending: list[np.ndarray] = []
             pending_len = 0
             chunk = int(SAMPLE_RATE * self.s.audio_chunk_ms / 1000)
+            # Audio clock = sample count, anchored on the wall clock. RTMP over 4G delivers
+            # packets in bursts: wall-clock arrival times would show fake holes > max_gap_s
+            # and the voice module would reset its speech turn on every burst. Re-anchored
+            # only after a real interruption (drift > AUDIO_REANCHOR_S).
+            audio_clock: float | None = None
             # The face worker samples the latest frame at FACE_FPS; the dev preview needs more.
             rate = max(self.s.face_fps, self.s.preview_fps if self.s.dev_preview else 0.0)
             interval = 1.0 / max(rate, 0.1)
@@ -163,7 +169,11 @@ class MediaReader:
                             piece, rest = data[:chunk], data[chunk:]
                             pending, pending_len = [rest], len(rest)
                             # time of the FIRST sample of this chunk
-                            self._push_audio(piece, time.time() - (chunk + len(rest)) / SAMPLE_RATE)
+                            wall = time.time() - (chunk + len(rest)) / SAMPLE_RATE
+                            if audio_clock is None or abs(wall - audio_clock) > AUDIO_REANCHOR_S:
+                                audio_clock = wall
+                            self._push_audio(piece, audio_clock)
+                            audio_clock += chunk / SAMPLE_RATE
         finally:
             container.close()
 

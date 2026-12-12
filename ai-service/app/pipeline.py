@@ -6,6 +6,7 @@ worker is independent, so a slow voice model never delays the face boxes.
 from __future__ import annotations
 
 import logging
+import math
 import queue
 import threading
 import time
@@ -33,8 +34,10 @@ class Pipeline:
         self._threads: list[threading.Thread] = []
         self._revision: object = object()
         self.stats = {"face_fps": 0.0, "face_ms": 0.0, "faces": 0, "audio_chunks_per_s": 0.0,
-                      "voice_lag_ms": 0.0, "messages_sent": 0}
-        self._count = {"frames": 0, "faces": 0, "chunks": 0}
+                      "voice_lag_ms": 0.0, "messages_sent": 0, "audio_level_db": None,
+                      "voice_events": 0}
+        self._count = {"frames": 0, "faces": 0, "chunks": 0, "energy": 0.0}
+        self._last_voice_at = 0.0
         self._best_sim: float | None = None
         self._reannounce = threading.Event()
 
@@ -73,7 +76,11 @@ class Pipeline:
             "face": {"recognizer": getattr(self.face, "name", "none"),
                      "known": getattr(self.face, "known_count", 0)},
             "voice": {"recognizer": getattr(self.voice, "name", "none"),
-                      "known": getattr(self.voice, "known_count", 0)},
+                      "known": getattr(self.voice, "known_count", 0),
+                      "wearer": bool(getattr(self.voice, "has_wearer", False)),
+                      "events": self.stats["voice_events"],
+                      "last_event_age_s": round(time.time() - self._last_voice_at, 1)
+                      if self._last_voice_at else None},
             "stats": self.stats,
         }
 
@@ -140,20 +147,29 @@ class Pipeline:
                 log.exception("Voice processing failed")
                 continue
             self._count["chunks"] += 1
+            self._count["energy"] += float((chunk.astype("float64") ** 2).mean())
             self.stats["voice_lag_ms"] = round((time.time() - ts) * 1000)
             for event in events:
                 self.publish(event)
                 self.stats["messages_sent"] += 1
+                self.stats["voice_events"] += 1
+                self._last_voice_at = time.time()
 
     def _stats_loop(self, period: float = 5.0) -> None:
         """Every 5 s: one log line with frame rate, faces and audio rate (no identities)."""
         while not self._stop.wait(period):
-            c, self._count = self._count, {"frames": 0, "faces": 0, "chunks": 0}
+            c, self._count = self._count, {"frames": 0, "faces": 0, "chunks": 0, "energy": 0.0}
             best, self._best_sim = self._best_sim, None
             self.stats["audio_chunks_per_s"] = round(c["chunks"] / period, 1)
+            # Mean audio level in dBFS (-90 = silence / muted mic, speech near the mic ~ -30..-15)
+            level = (round(10 * math.log10(max(c["energy"] / c["chunks"], 1e-9)), 1)
+                     if c["chunks"] else None)
+            self.stats["audio_level_db"] = level
             sim = ""
             if self.s.log_similarity:
                 sim = f", best similarity {best:.2f} (threshold {self.s.match_threshold})" if best is not None else ", no face"
-            log.info("Stats 5 s: media=%s, face %.1f fps, %.1f faces/frame, audio %.1f chunks/s%s",
+            log.info("Stats 5 s: media=%s, face %.1f fps, %.1f faces/frame, audio %.1f chunks/s (%s dBFS), "
+                     "voice events %d%s",
                      self.media.state, c["frames"] / period, c["faces"] / max(c["frames"], 1),
-                     c["chunks"] / period, sim)
+                     c["chunks"] / period, level if level is not None else "-",
+                     self.stats["voice_events"], sim)

@@ -10,6 +10,7 @@ import { useAiEvents } from '../hooks/useAiEvents'
 import { useWhepPlayer } from '../hooks/useWhepPlayer'
 import { tracksToDetections } from '../lib/faceDetections'
 import { resolveEvent, type Recognition } from '../lib/recognition'
+import { createCorroborator } from '../lib/voiceMatch'
 import type { AiEvent, AiTrack, AiTracksMessage } from '../types'
 import { LiveSessionContext, type LiveDebugStats, type LiveSession } from './liveSessionContext'
 
@@ -17,6 +18,11 @@ const BANNER_MS = 8000
 const RECENT_MAX = 5
 /** Boxes disappear if the AI service stops sending tracks (camera or service down). */
 const TRACKS_STALE_MS = 1500
+/** How long the "visage + voix" badge stays on a face label after face and voice agreed. */
+const VOICE_MATCH_BADGE_MS = 5000
+/** Voice toasts: at most this many stacked, each one shown this long (matches the CSS animation). */
+const VOICE_TOASTS_MAX = 2
+const VOICE_TOAST_MS = 4500
 
 /**
  * One live session for the whole authenticated app: the video connection and the
@@ -27,6 +33,11 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
   const [current, setCurrent] = useState<Recognition | null>(null)
   const [recent, setRecent] = useState<Recognition[]>([])
   const [tracks, setTracks] = useState<AiTrack[]>([])
+  const [voiceToasts, setVoiceToasts] = useState<Recognition[]>([])
+  const toastTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const [voiceMatched, setVoiceMatched] = useState<ReadonlySet<string>>(() => new Set())
+  const [corroborator] = useState(() => createCorroborator())
+  const matchTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const tracksTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const t = useT()
@@ -36,24 +47,55 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     lastMessageAt: null,
     tracksCount: 0,
     lastEvent: null,
+    lastVoice: null,
+    voiceEvents: 0,
   })
 
   const { data: members = [] } = useCircleMembers()
+  const personIds = useMemo(() => members.map((m) => m.id), [members])
   const { settings } = useSettings()
   const updateSettings = useUpdateSettings()
 
   const player = useWhepPlayer(active, { url: env.whepUrl })
   useWakeLock(active)
 
+  /** Face and voice of `personId` agreed: show the badge on their label for a while. */
+  const markVoiceMatch = (personId: string) => {
+    setVoiceMatched((prev) => (prev.has(personId) ? prev : new Set(prev).add(personId)))
+    const timers = matchTimers.current
+    clearTimeout(timers.get(personId))
+    timers.set(
+      personId,
+      setTimeout(() => {
+        timers.delete(personId)
+        setVoiceMatched((prev) => {
+          const next = new Set(prev)
+          next.delete(personId)
+          return next
+        })
+      }, VOICE_MATCH_BADGE_MS),
+    )
+  }
+
   const onEvent = (event: AiEvent) => {
     const member = resolveEvent(event, members, settings.sensitivity)
+    const now = Date.now()
     debug.current.messages++
-    debug.current.lastMessageAt = Date.now()
+    debug.current.lastMessageAt = now
     debug.current.lastEvent = {
       type: event.type,
       personId: event.person_id,
       confidence: event.confidence,
       accepted: member !== null,
+    }
+    if (event.type === 'voice') {
+      debug.current.voiceEvents++
+      debug.current.lastVoice = {
+        personId: event.person_id,
+        confidence: event.confidence,
+        accepted: member !== null,
+        at: now,
+      }
     }
     if (!member) return
     const recognition: Recognition = {
@@ -61,7 +103,25 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
       member,
       source: event.type,
       confidence: event.confidence,
-      at: Date.now(),
+      at: now,
+    }
+    const agreed =
+      event.type === 'voice'
+        ? corroborator.heardVoice(member.id, now)
+        : corroborator.seenFace(member.id, now)
+    if (agreed) markVoiceMatch(member.id)
+    if (event.type === 'voice') {
+      // Same speaker again: replace their toast. Another speaker: stack (max 2).
+      setVoiceToasts((list) =>
+        [recognition, ...list.filter((r) => r.member.id !== member.id)].slice(0, VOICE_TOASTS_MAX),
+      )
+      toastTimers.current.set(
+        recognition.id,
+        setTimeout(() => {
+          toastTimers.current.delete(recognition.id)
+          setVoiceToasts((list) => list.filter((r) => r.id !== recognition.id))
+        }, VOICE_TOAST_MS),
+      )
     }
     setCurrent(recognition)
     setRecent((list) =>
@@ -70,6 +130,7 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     if (bannerTimer.current) clearTimeout(bannerTimer.current)
     bannerTimer.current = setTimeout(() => setCurrent(null), BANNER_MS)
 
+    // One cooldown per person, whatever the source (face or voice): key = member.id.
     if (settings.audioEnabled) {
       announcer.announce(member.id, member.displayName, settings.cooldownSeconds * 1000)
     }
@@ -79,25 +140,38 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     debug.current.messages++
     debug.current.lastMessageAt = Date.now()
     debug.current.tracksCount = message.tracks.length
+    const now = Date.now()
+    for (const track of message.tracks) {
+      if (track.status === 'known' && track.person_id && personIds.includes(track.person_id)) {
+        if (corroborator.seenFace(track.person_id, now)) markVoiceMatch(track.person_id)
+      }
+    }
     setTracks(message.tracks)
     if (tracksTimer.current) clearTimeout(tracksTimer.current)
     tracksTimer.current = setTimeout(() => setTracks([]), TRACKS_STALE_MS)
   }
 
-  const personIds = useMemo(() => members.map((m) => m.id), [members])
   const { status: aiStatus } = useAiEvents({ enabled: active, onEvent, onTracks, personIds })
   const faces = useMemo(
-    () => (active ? tracksToDetections(tracks, members, (r) => t.relationships[r]) : []),
-    [active, tracks, members, t],
+    () =>
+      active
+        ? tracksToDetections(tracks, members, (r) => t.relationships[r]).map((d) =>
+            d.personId && voiceMatched.has(d.personId) ? { ...d, voiceMatch: true } : d,
+          )
+        : [],
+    [active, tracks, members, t, voiceMatched],
   )
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const timers = matchTimers.current
+    const toasts = toastTimers.current
+    return () => {
       if (bannerTimer.current) clearTimeout(bannerTimer.current)
       if (tracksTimer.current) clearTimeout(tracksTimer.current)
-    },
-    [],
-  )
+      timers.forEach(clearTimeout)
+      toasts.forEach(clearTimeout)
+    }
+  }, [])
 
   const getDebugStats = useCallback(() => debug.current, [])
 
@@ -110,9 +184,16 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     setActive(false)
     setCurrent(null)
     setTracks([])
+    setVoiceToasts([])
+    toastTimers.current.forEach(clearTimeout)
+    toastTimers.current.clear()
+    setVoiceMatched(new Set())
+    matchTimers.current.forEach(clearTimeout)
+    matchTimers.current.clear()
+    corroborator.reset()
     getSpeech().cancel()
     announcer.reset()
-  }, [announcer])
+  }, [announcer, corroborator])
 
   const setAudioEnabled = useCallback(
     (enabled: boolean) => {
@@ -131,6 +212,7 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
     aiStatus,
     current,
     recent,
+    voiceToasts,
     faces,
     audioEnabled: settings.audioEnabled,
     circleSize: members.length,

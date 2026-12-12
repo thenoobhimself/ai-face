@@ -81,6 +81,31 @@ Photo files work too: `--photos C:\photos\sami` (folder or wildcards). Voice fil
 `--voice sami.m4a` (phone recordings and videos are fine). Each photo prints `OK` or why it
 was refused (too small, blurry, profile...). At least 3 good photos are needed.
 
+### Voice enrollment for the demo
+
+The script prints a French text to read (keep talking for the whole recording: 8 s of actual
+speech are needed), a countdown, the audio level, and a clear reason when it refuses
+(`too_short`, `too_noisy`, `clipping`, `several_speakers`). Nothing is saved on refusal.
+
+```powershell
+.venv\Scripts\python scripts\enroll_local.py --list-mics                    # * = default mic
+.venv\Scripts\python scripts\enroll_local.py --person-id p_demo_sami --record-voice 20 --mic-device 1
+```
+
+**Wearer voice (important).** With the Osmo, the loudest voice in the audio is the wearer's.
+If the wearer is not enrolled, their voice can be matched to a teammate. Enroll it **from the
+Osmo stream itself** (same microphone as during recognition, much better than the PC mic):
+
+```powershell
+# Osmo live started in DJI Mimo, VIDEO_SOURCE = the RTMP URL in .env; only the wearer talks
+.venv\Scripts\python scripts\enroll_local.py --wearer --stream-voice 25
+```
+
+`--stream-voice` also works for a teammate standing 1 m in front of the Osmo
+(`--person-id p_demo_sami --stream-voice 25`, the wearer stays silent), which matches real
+conditions better than the PC microphone. Fallback without the stream:
+`--wearer --record-voice 20`.
+
 ### 2. Start the service on the webcam + mic
 
 ```powershell
@@ -154,7 +179,8 @@ Osmo --RTMP--> MediaMTX (AWS) --WHEP--> web app on the PC (/live proxy)
 | Network | `Resolve-DnsName faceview.duckdns.org` | `51.20.108.254` (not `208.91.112.55`) |
 | Stream | `.venv\Scripts\python scripts\probe_stream.py` | video h264 720p ~30 fps, audio aac, OK |
 | Service | http://localhost:8000/ai/health | `media.state` = `live`, `face.known` ≥ 1 |
-| Workers | service log, every 5 s | `Stats 5 s: media=live, face 4.8 fps, 1.0 faces/frame, audio 5.0 chunks/s, best similarity 0.62` |
+| Workers | service log, every 5 s | `Stats 5 s: media=live, face 4.8 fps, 1.0 faces/frame, audio 5.0 chunks/s (-38.2 dBFS), voice events 2, best similarity 0.62` |
+| Audio | `/ai/health` → `media.audio`, `stats.audio_level_db`, `voice.known`, `voice.wearer` | `true`, -45..-15 while someone talks (≈ -90 = muted mic), ≥ 1, `true` |
 | WebSocket | `.venv\Scripts\python scripts\ws_probe.py` | `tracks` ~5/s, `face` when recognized, `voice` when an enrolled person speaks |
 | Through Vite | `.venv\Scripts\python scripts\ws_probe.py ws://localhost:5173/ai/ws` | same |
 | App | http://localhost:5173/camera?debug=1 (dev) | debug panel: WHEP, socket, messages/s, tracks, last event, circle, AI stream |
@@ -264,5 +290,6 @@ The public IP changes unless it is an Elastic IP: update DuckDNS.
 | `/ai/health` media `waiting` on Windows, log `I/O error` | Webcam busy (browser tab, Teams) or the Lenovo privacy shutter is on (F8 key / slider). Test: `ffmpeg -f dshow -i "video=Integrated Camera" -frames:v 1 -f null -`. If OpenCV works but dshow does not, use `VIDEO_FORMAT=opencv` |
 | `models_dir ... is missing` | `python scripts/download_models.py` |
 | No names, boxes stay `pending`/`unknown` | Enroll with good photos; check `--list`; the service reloads `data/circle.json` within 5 s |
-| Voice never announced | The wearer voice must be enrolled; speak 2-3 s alone; `VOICE_THRESHOLD` (0.45) |
+| Voice never announced | `/camera?debug=1`: "Audio : morceaux / s" ≈ 5 (else no audio track: enable the mic in DJI Mimo), level not ≈ -90, "Enrôlés … / voix" ≥ 1, "Voix du porteur" = oui. Enroll with `--stream-voice`; speak 2-3 s alone; `VOICE_THRESHOLD` (0.45) |
+| `duckdns.org` blocked (Fortinet) but you need the stream | RTMP needs no DNS: `VIDEO_SOURCE=rtmp://51.20.108.254:1935/live/osmo` (WHEP in the browser still needs the name) |
 | `insightface` fails to install | Not needed: the default `FACE_ANALYZER=onnx` runs the same models |

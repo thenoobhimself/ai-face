@@ -8,8 +8,8 @@ import { useLiveSession, type LiveDebugStats } from '../components/liveSessionCo
 interface AiHealth {
   media?: { state?: string; source?: string; audio?: boolean }
   face?: { known?: number }
-  voice?: { known?: number }
-  stats?: { face_fps?: number; audio_chunks_per_s?: number }
+  voice?: { known?: number; wearer?: boolean; events?: number; last_event_age_s?: number | null }
+  stats?: { face_fps?: number; audio_chunks_per_s?: number; audio_level_db?: number | null }
 }
 
 const HEALTH_URL = '/ai/health'
@@ -23,7 +23,14 @@ export function LiveDebugPanel() {
   const d = t.live.debug
   const session = useLiveSession()
   const [sample, setSample] = useState<{ stats: LiveDebugStats; rate: number; now: number }>({
-    stats: { messages: 0, lastMessageAt: null, tracksCount: 0, lastEvent: null },
+    stats: {
+      messages: 0,
+      lastMessageAt: null,
+      tracksCount: 0,
+      lastEvent: null,
+      lastVoice: null,
+      voiceEvents: 0,
+    },
     rate: 0,
     now: 0,
   })
@@ -64,7 +71,9 @@ export function LiveDebugPanel() {
   const { player, aiStatus, circleSize } = session
   const { stats: debug, rate, now } = sample
   const ev = debug.lastEvent
+  const voice = debug.lastVoice
   const h = health === 'error' || health === null ? null : health
+  const level = h?.stats?.audio_level_db
   const rows: [string, string][] = [
     [d.video, t.status[player.status] + (player.failure ? ` (${player.failure})` : '')],
     [d.aiSocket, t.live.ai[aiStatus]],
@@ -86,7 +95,16 @@ export function LiveDebugPanel() {
     ],
     [d.faceFps, String(h?.stats?.face_fps ?? '…')],
     [d.audioRate, String(h?.stats?.audio_chunks_per_s ?? '…')],
+    [d.audioLevel, level === undefined ? '…' : level === null ? d.none : d.dbfs(level)],
     [d.known, `${h?.face?.known ?? '…'} / ${h?.voice?.known ?? '…'}`],
+    [d.wearer, h?.voice ? (h.voice.wearer ? d.yes : d.no) : '…'],
+    [d.voiceEvents, `${debug.voiceEvents} / ${h?.voice?.events ?? '…'}`],
+    [
+      d.lastVoice,
+      voice
+        ? `${voice.personId} ${voice.confidence.toFixed(2)}${voice.accepted ? '' : ` (${d.rejected})`} ${d.ago(now - voice.at)}`
+        : d.none,
+    ],
   ]
 
   return (

@@ -23,11 +23,14 @@ class VoiceModuleRecognizer:
             cooldown_s=settings.voice_cooldown_s,
         )
         self.known_count = 0
+        self.has_wearer = False
 
     def update_circle(self, circle: CircleProvider) -> None:
         known = circle.get_known("voice")
-        self._live.update_known(known, circle.get_wearer())  # replaces both (wearer included)
+        wearer = circle.get_wearer()
+        self._live.update_known(known, wearer)  # replaces both (wearer included)
         self.known_count = len(known)
+        self.has_wearer = wearer is not None
 
     def process(self, chunk: np.ndarray, ts: float) -> list[VoiceEvent]:
         return [

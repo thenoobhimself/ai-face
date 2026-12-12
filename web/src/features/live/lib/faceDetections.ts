@@ -18,6 +18,8 @@ export interface Detection {
   confidence?: number
   /** pending = the AI is still deciding (subtle box, no label). Default: known if named. */
   status?: 'pending' | 'known' | 'unknown'
+  /** face and voice of this person agreed within a few seconds ("visage + voix" badge) */
+  voiceMatch?: boolean
 }
 
 /**

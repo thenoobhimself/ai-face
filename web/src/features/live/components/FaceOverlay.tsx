@@ -170,6 +170,18 @@ export function FaceOverlay({ detections, videoRef, safeTop = 64, className }: F
                       <>
                         <span className="font-bold">{d.name}</span>
                         {d.relation && <span className="text-ink-2">{d.relation}</span>}
+                        {d.voiceMatch && (
+                          <span
+                            className={cn(
+                              'ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold',
+                              s?.glow,
+                              s?.text,
+                            )}
+                          >
+                            <span aria-hidden>🎙 </span>
+                            {t.live.voiceMatch}
+                          </span>
+                        )}
                       </>
                     ) : (
                       t.live.unknownFace

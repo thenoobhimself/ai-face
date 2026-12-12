@@ -3,12 +3,13 @@ import { paths } from '@/shared/config/paths'
 import { useT } from '@/shared/i18n'
 import { Button, ButtonLink, Card, Page } from '@/shared/ui'
 import { useLiveSession } from './liveSessionContext'
+import { RecentList } from './RecentList'
 import { StreamStatusBadge } from './StreamStatusBadge'
 
 export function HomePage() {
   const t = useT()
   const navigate = useNavigate()
-  const { active, start, stop, player } = useLiveSession()
+  const { active, start, stop, player, recent } = useLiveSession()
 
   return (
     <Page title={t.home.title}>
@@ -42,6 +43,8 @@ export function HomePage() {
           {t.home.start}
         </Button>
       )}
+
+      <RecentList items={recent} />
     </Page>
   )
 }

@@ -20,6 +20,14 @@ export interface LiveDebugStats {
     confidence: number
     accepted: boolean
   } | null
+  /** Last voice event (before the filter), with its client receive time. */
+  lastVoice: {
+    personId: string
+    confidence: number
+    accepted: boolean
+    at: number
+  } | null
+  voiceEvents: number
 }
 
 export interface LiveSession {
@@ -33,6 +41,8 @@ export interface LiveSession {
   current: Recognition | null
   /** Recent recognitions, newest first. In memory only, never persisted. */
   recent: Recognition[]
+  /** Current "🎙 X parle" toasts, newest first (max 2, each removed after ~4.5 s). */
+  voiceToasts: Recognition[]
   /** Faces in view from the AI service, resolved against the circle (overlay boxes). */
   faces: Detection[]
   audioEnabled: boolean

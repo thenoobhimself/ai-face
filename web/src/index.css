@@ -10,6 +10,23 @@
  * (measured on #FAF7F2 and #FFFFFF). Colours that fail as text are marked "decorative".
  */
 @theme {
+  /* Voice toast: slides in, stays ~4 s, fades out (static under prefers-reduced-motion) */
+  --animate-voice-toast: voice-toast 4.5s ease-out both;
+  @keyframes voice-toast {
+    0% {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+    8%,
+    85% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+  }
   /* Surfaces */
   --color-bg: #faf7f2;
   --color-surface: #ffffff;

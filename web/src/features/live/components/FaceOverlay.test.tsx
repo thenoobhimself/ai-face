@@ -56,4 +56,13 @@ describe('FaceOverlay', () => {
     expect(screen.queryByText('Inconnu')).not.toBeInTheDocument()
     expect(container.querySelector('.border-white\\/35')).not.toBeNull()
   })
+
+  it('shows the "visage + voix" badge when face and voice agreed', () => {
+    const videoRef = createRef<HTMLVideoElement>() as { current: HTMLVideoElement | null }
+    videoRef.current = fakeVideo()
+    const { rerender } = render(<FaceOverlay detections={[sami]} videoRef={videoRef} />)
+    expect(screen.queryByText('visage + voix')).not.toBeInTheDocument()
+    rerender(<FaceOverlay detections={[{ ...sami, voiceMatch: true }]} videoRef={videoRef} />)
+    expect(screen.getByText('visage + voix')).toBeInTheDocument()
+  })
 })

@@ -9,6 +9,7 @@ import { LiveStatePanel } from './LiveStatePanel'
 import { useLiveSession } from './liveSessionContext'
 import { SpeakerToggle } from './SpeakerToggle'
 import { StreamStatusBadge } from './StreamStatusBadge'
+import { VoiceToasts } from './VoiceToasts'
 import { WhepVideo } from './WhepVideo'
 
 const DEBUG_FLAG = 'faceconnect.dev.debugPanel'
@@ -86,6 +87,12 @@ export function LivePage() {
         <span>{session.active && <StreamStatusBadge status={status} overMedia />}</span>
         <SpeakerToggle enabled={session.audioEnabled} onChange={session.setAudioEnabled} />
       </div>
+
+      {session.active && (
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] z-20 px-4">
+          <VoiceToasts toasts={session.voiceToasts} />
+        </div>
+      )}
 
       {LiveDebugPanel && debugPanelRequested() && (
         <div className="fixed top-[calc(4rem+env(safe-area-inset-top))] left-4 z-30">
