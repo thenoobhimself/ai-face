@@ -1,7 +1,44 @@
-node_modules
+# --- Dependencies, caches, local tooling ---
+node_modules/
+__pycache__/
+.venv/
+.pytest_cache/
+
+# --- Secrets: only the examples are committed ---
 .env
 .env.*
 !.env.example
 *.pem
-# Face/voice test datasets must never be committed (privacy)
+
+# --- Supabase CLI local state ---
+supabase/.temp/
+supabase/.branches/
+
+# --- Personal data (privacy): never commit faces, voices or embeddings ---
+# Face/voice test datasets
 datasets/
+dataset/
+# Voice recordings and speaker galleries (voice team)
+speakers/
+speakers_tel/
+wearer.*
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.flac
+*.mp4
+*.mov
+# Embeddings
+*.npy
+*.npz
+# Face photos and galleries (vision team). Scoped to ai-service/ so the web app icons
+# (web/public/*.png) and docs screenshots stay tracked.
+photos/
+*.jpg
+*.jpeg
+*.heic
+ai-service/**/*.png
+ai-service/**/data/
+ai-service/**/calib/

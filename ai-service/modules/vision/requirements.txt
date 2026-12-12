@@ -1,0 +1,8 @@
+# Vision core only (the service deps of the original branch are not used here).
+insightface>=0.7.3      # tested with 2.1
+onnxruntime>=1.17        # replace with onnxruntime-gpu on a CUDA machine
+opencv-python>=4.9       # use opencv-python-headless on a server without a screen
+numpy>=1.24
+pydantic-settings>=2.2
+matplotlib>=3.8          # only for scripts/calibrate.py
+pytest>=8

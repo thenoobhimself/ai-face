@@ -37,7 +37,7 @@ Osmo Pocket 3 --Wi-Fi/hotspot (internet)--> RTMP :1935
                                                ↓
                        Web app (React PWA) on any phone, any network (4G/Wi-Fi)
                                                ↑
-                       Supabase (planned): auth, circle, invitations, consent, embeddings
+                       Supabase (backend delivered in supabase/, web adapter to do): auth, circle, invitations, consent, embeddings
 Why this design:
 - Every device makes outbound connections to one fixed domain, so it works on any network with no IP changes and no shared Wi-Fi.
 - The server has a public IP, so no STUN is needed. TURN is only needed if a client network blocks UDP (TCP fallback on 8189 comes first).
@@ -50,6 +50,10 @@ AI placement decision:
 Team briefs (standalone Python modules, no DB/API/web):
 - docs/VISION_TEAM_BRIEF.md: face detection, enrollment, recognition, tracking, evaluation.
 - docs/VOICE_TEAM_BRIEF.md: speaker enrollment (10-20 s of voice) and recognition.
+Team deliveries (integrated into main on 2026-12-12):
+- Voice module: DELIVERED → ai-service/modules/voice/ (package `voice`; see its README.md and REPORT.md). Match threshold 0.45 (cosine), wearer voice excluded. Tests: 21 passed.
+- Vision core: DELIVERED → ai-service/modules/vision/vision_core/ (renamed from the team's `app` package; only the recognition core was kept, their FastAPI service, events and storage were not). InsightFace buffalo_l, match threshold 0.45 + margin 0.06 (to CALIBRATE with scripts/calibrate.py), IoU tracker + temporal voting. Tests: 8 passed.
+- Supabase backend: DELIVERED → supabase/ (schema, RLS, RPCs, cron, seed; contract in supabase/API.md, diagram in supabase/ERD.md, report in supabase/TESTING.md). This is the schema of reference. Tests (npm test in supabase/): 66 PostgreSQL assertions + 3 concurrency scenarios passed.
 
 4. Current infrastructure (LIVE — video working end-to-end)
 Item | Value
@@ -160,9 +164,12 @@ Known limitations (mock adapter):
 [x] Web app phase 5: PWA, tests (unit + a11y), build + deploy guide (docs/DEPLOY.md)
 [ ] Deploy the React app to the server (docs/DEPLOY.md; Caddyfile needs the SPA fallback)
 [ ] Step 0: Secure the stream (publish/read credentials in MediaMTX authInternalUsers; RTMP URL with ?user=...&pass=...). Mandatory before sharing the link.
-[ ] Supabase: schema + RLS + RPCs (create_invitation, get_invitation, accept_invitation, revoke_member, revoke_consent, delete_my_account), then the Supabase adapter in web/src/services/supabase/. Signatures are provisional until DATABASE_TEAM_BRIEF.md exists.
+[x] Supabase backend delivered by the DB team (supabase/, contract in supabase/API.md)
+[x] Voice module delivered (ai-service/modules/voice/)
+[x] Vision core delivered (ai-service/modules/vision/vision_core/)
+[ ] Python AI service (ai-service/app: one process, face + voice workers on the camera stream) → WebSocket events on /ai/ws
+[ ] Supabase adapter in web/src/services/supabase/ (same interfaces as the mock, real RPCs from supabase/API.md)
 [ ] Enrollment: upload guest photos → embeddings (face) and voice samples → speaker embeddings; discard raw media
-[ ] Python AI service (vision + voice team modules, detect + embed + match) → WebSocket events on /ai/ws
 [ ] Real face boxes source on /camera; latency measurement; privacy hardening
 Capacity note: t4g.small (2 GB RAM) may be too small for AI. Upgrade to t4g.medium if needed (uses credits faster).
 
@@ -184,9 +191,14 @@ Capacity note: t4g.small (2 GB RAM) may be too small for AI. Upgrade to t4g.medi
 
 10. Repository layout
 - web/ : React PWA (see web/CLAUDE.md)
+- ai-service/modules/voice/ : voice team module (package `voice`, tests in tests/)
+- ai-service/modules/vision/ : vision core (package `vision_core`, tests in tests/, dev scripts calibrate.py, enroll_folder.py, live_preview.py in scripts/)
+- ai-service/ (to come) : FastAPI AI service that wires both modules to the stream and /ai/ws
+- supabase/ : DB team backend (migrations, RLS tests, seed, API.md, ERD.md, TESTING.md, BACKEND_README.md; scripts/ with test-local.mjs and test-remote.py; npm test runs in supabase/)
 - docs/README.txt : this file (source of truth)
 - docs/DEPLOY.md : build + deploy the web app
 - docs/VISION_TEAM_BRIEF.md, docs/VOICE_TEAM_BRIEF.md : AI team briefs and event contract
+Run the module tests: cd ai-service/modules && python -m pytest -q voice/tests vision/tests
 - docs/whep-player-reference.html : original WHEP test player (reference for the Live page)
 - CLAUDE.md : instructions for Claude Code
 

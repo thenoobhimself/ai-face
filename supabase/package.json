@@ -1,0 +1,13 @@
+{
+  "name": "faceconnect-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/test-local.mjs",
+    "check": "node --check examples/app.js && node --check scripts/test-local.mjs && python -m py_compile examples/ai_server.py scripts/test-remote.py"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.16.3"
+  }
+}
