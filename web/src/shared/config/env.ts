@@ -17,6 +17,8 @@ export const env = {
   dataAdapter: parseAdapter(e.VITE_DATA_ADAPTER),
   whepUrl: e.VITE_WHEP_URL || '/live/osmo/whep',
   aiWsUrl: e.VITE_AI_WS_URL || '/ai/ws',
+  /** AI service enrollment endpoints (POST /face, /voice), same origin as /ai/ws. */
+  aiEnrollUrl: e.VITE_AI_ENROLL_URL || '/ai/enroll',
   /** The mock AI emitter can never run in a production build. */
   mockAiEvents: e.DEV && e.VITE_MOCK_AI_EVENTS === 'true',
   /**

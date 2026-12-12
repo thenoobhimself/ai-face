@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_CREDENTIALS } from '@/services/demo'
 import { createMockServices } from '@/services/mock'
 import { createMemoryBackend } from '@/shared/lib/storage'
@@ -20,6 +20,9 @@ async function makeInvitation() {
 }
 
 describe('Join (guest flow)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
   let ctx: Awaited<ReturnType<typeof makeInvitation>>
   beforeEach(async () => {
     ctx = await makeInvitation()
@@ -111,5 +114,75 @@ describe('Join (guest flow)', () => {
   it('explains an unknown or already used invitation', async () => {
     renderApp('/join/not-a-real-token', { backend: ctx.backend })
     expect(await screen.findByRole('alert')).toHaveTextContent('Cette invitation n’existe pas.')
+  })
+  it('enrollment: refused photos are flagged, retaken with the same ticket, then voice', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: 'not_enough_good_photos',
+            accepted: 2,
+            required: 3,
+            photos: [
+              { index: 0, ok: true, reasons: [] },
+              { index: 1, ok: false, reasons: ['blurry'] },
+              { index: 2, ok: true, reasons: [] },
+            ],
+          }),
+          { status: 422 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ accepted: 3, photos: [] })))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    const { services } = renderApp(`/join/${ctx.token}`, { backend: ctx.backend })
+    // Supabase-like accept: returns enrollment tickets
+    const realAccept = services.invitations.acceptInvitation.bind(services.invitations)
+    const acceptSpy = vi.fn(async (input: Parameters<typeof realAccept>[0]) => ({
+      ...(await realAccept(input)),
+      faceTicket: 'face-ticket',
+      voiceTicket: 'voice-ticket',
+    }))
+    services.invitations.acceptInvitation = acceptSpy
+
+    await user.click(await screen.findByRole('button', { name: 'Découvrir et accepter' }))
+    await user.click(await screen.findByRole('checkbox', { name: /J’accepte que mon visage/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Facultatif : j’accepte aussi/ }))
+    await user.click(screen.getByRole('checkbox', { name: /18 ans/ }))
+    await user.click(screen.getByRole('button', { name: 'J’accepte' }))
+    await user.click(await screen.findByRole('button', { name: 'Continuer' }))
+    await user.type(screen.getByLabelText('Votre prénom'), 'Nour')
+    await user.click(screen.getByRole('radio', { name: 'Ami·e' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+
+    const input = (
+      await screen.findByRole('heading', { name: 'Photos de votre visage' })
+    ).ownerDocument.getElementById('photo-file') as HTMLInputElement
+    await user.upload(input, [photo(1), photo(2), photo(3)])
+    await user.click(screen.getByRole('button', { name: 'Envoyer mes photos' }))
+
+    expect(await screen.findByText('Photo 2 refusée : photo floue')).toBeInTheDocument()
+    expect(screen.getByText(/2 photos acceptées, il en faut 3/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Supprimer la photo 2' }))
+    await user.upload(input, [photo(4)])
+    await user.click(screen.getByRole('button', { name: 'Envoyer mes photos' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Votre voix (facultatif)' }),
+    ).toBeInTheDocument()
+    expect(acceptSpy).toHaveBeenCalledTimes(1)
+    expect(acceptSpy.mock.calls[0]?.[0]).toMatchObject({ allowVoice: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    for (const [, init] of fetchMock.mock.calls) {
+      expect((init?.body as FormData).get('ticket')).toBe('face-ticket')
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Passer cette étape' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Merci Nour !' }),
+    ).toBeInTheDocument()
   })
 })

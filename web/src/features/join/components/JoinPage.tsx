@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
-import { errorCode, type Relationship } from '@/services'
+import { errorCode, type AcceptInvitationResult, type Relationship } from '@/services'
 import { paths } from '@/shared/config/paths'
+import { AiEnrollError, enrollFace, type PhotoReason } from '@/shared/enroll/aiEnrollClient'
+import { VoiceEnrollment } from '@/shared/enroll/VoiceEnrollment'
 import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/date'
 import { randomId } from '@/shared/lib/id'
@@ -28,8 +30,11 @@ function toProblem(code: string): ProblemCode {
 }
 
 /**
- * Public guest flow (no account): summary -> consent -> identity -> photos -> done.
- * Photos live in memory only and are dropped right after upload or when leaving.
+ * Public guest flow (no account): summary -> consent -> identity -> photos -> [voice] -> done.
+ * Photos and the voice recording live in memory only and are dropped right after upload or
+ * when leaving. With Supabase, accept_invitation returns single-use enrollment tickets
+ * (memory only) used to upload to the AI service, which checks quality first: refused
+ * photos are flagged and retaken with the same ticket.
  */
 export function JoinPage() {
   const t = useT()
@@ -41,6 +46,13 @@ export function JoinPage() {
   const [identity, setIdentity] = useState<Identity>({ displayName: '', relationship: null })
   const [photos, setPhotos] = useState<CapturedPhoto[]>([])
   const [revokeCode, setRevokeCode] = useState<string | null>(null)
+  const [allowVoice, setAllowVoice] = useState(false)
+  const [enrollment, setEnrollment] = useState<AcceptInvitationResult | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [enrollError, setEnrollError] = useState<string | null>(null)
+  const [rejected, setRejected] = useState<ReadonlyMap<string, readonly PhotoReason[]>>(
+    () => new Map(),
+  )
 
   // Revoke every object URL when leaving the page (photos never outlive the flow).
   const photosRef = useRef(photos)
@@ -92,6 +104,56 @@ export function JoinPage() {
 
   const invite = summary.data!
   const inviter = invite.inviterName
+  const totalSteps = allowVoice ? 4 : 3
+
+  const submitPhotos = async () => {
+    setEnrollError(null)
+    setRejected(new Map())
+    setUploading(true)
+    try {
+      // Accept once; a retake after refused photos reuses the same tickets.
+      const result =
+        enrollment ??
+        (await accept.mutateAsync({
+          token,
+          displayName: identity.displayName,
+          relationship: identity.relationship as Relationship,
+          consentVersion: CONSENT_VERSION,
+          photos: photos.map((p) => p.blob),
+          allowVoice,
+        }))
+      setEnrollment(result)
+      setRevokeCode(result.revokeCode)
+      if (result.faceTicket) {
+        const sent = photos
+        try {
+          await enrollFace(
+            result.faceTicket,
+            sent.map((p) => p.blob),
+          )
+        } catch (e) {
+          if (e instanceof AiEnrollError && e.code === 'not_enough_good_photos') {
+            const refused = new Map<string, readonly PhotoReason[]>()
+            for (const r of e.photos) {
+              const photo = sent[r.index]
+              if (!r.ok && photo) refused.set(photo.id, r.reasons)
+            }
+            setRejected(refused)
+            setEnrollError(t.join.photos.rejected(e.accepted, e.required))
+          } else {
+            setEnrollError(e instanceof AiEnrollError ? t.enroll.errors[e.code] : t.errors.generic)
+          }
+          return
+        }
+      }
+      clearPhotos()
+      setStep(result.voiceTicket ? 'voice' : 'done')
+    } catch {
+      // accept_invitation failed: shown through accept.error
+    } finally {
+      setUploading(false)
+    }
+  }
 
   switch (step) {
     case 'summary':
@@ -113,10 +175,13 @@ export function JoinPage() {
     case 'consent':
       return (
         <Page title={t.join.consent.heading}>
-          <StepIndicator step={1} total={3} />
+          <StepIndicator step={1} total={totalSteps} />
           <ConsentStep
             inviterName={inviter}
-            onAccept={() => setStep('identity')}
+            onAccept={(voice) => {
+              setAllowVoice(voice)
+              setStep('identity')
+            }}
             onDecline={() => setStep('declined')}
           />
         </Page>
@@ -132,7 +197,7 @@ export function JoinPage() {
     case 'identity':
       return (
         <Page title={t.join.identity.heading}>
-          <StepIndicator step={2} total={3} />
+          <StepIndicator step={2} total={totalSteps} />
           <IdentityStep
             inviterName={inviter}
             initial={identity}
@@ -147,31 +212,31 @@ export function JoinPage() {
     case 'photos':
       return (
         <Page title={t.join.photos.heading}>
-          <StepIndicator step={3} total={3} />
+          <StepIndicator step={3} total={totalSteps} />
           <PhotoStep
             photos={photos}
             onAdd={addPhoto}
             onRemove={removePhoto}
-            submitting={accept.isPending}
-            error={accept.isError ? t.errors.service[errorCode(accept.error)] : undefined}
-            onSubmit={() =>
-              accept.mutate(
-                {
-                  token,
-                  displayName: identity.displayName,
-                  relationship: identity.relationship as Relationship,
-                  consentVersion: CONSENT_VERSION,
-                  photos: photos.map((p) => p.blob),
-                },
-                {
-                  onSuccess: (result) => {
-                    clearPhotos()
-                    setRevokeCode(result.revokeCode)
-                    setStep('done')
-                  },
-                },
-              )
+            submitting={uploading}
+            rejected={rejected}
+            error={
+              enrollError ??
+              (accept.isError ? t.errors.service[errorCode(accept.error)] : undefined)
             }
+            onSubmit={() => void submitPhotos()}
+          />
+        </Page>
+      )
+
+    case 'voice':
+      return (
+        <Page title={t.join.voice.heading}>
+          <StepIndicator step={4} total={totalSteps} />
+          <p className="text-ink-muted">{t.join.voice.intro(inviter)}</p>
+          <VoiceEnrollment
+            getTicket={() => Promise.resolve(enrollment?.voiceTicket ?? '')}
+            onDone={() => setStep('done')}
+            onSkip={() => setStep('done')}
           />
         </Page>
       )

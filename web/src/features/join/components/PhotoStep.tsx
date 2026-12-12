@@ -1,5 +1,6 @@
 import { useRef, type ChangeEvent } from 'react'
 import { MAX_ENROLL_PHOTOS, MIN_ENROLL_PHOTOS } from '@/services'
+import type { PhotoReason } from '@/shared/enroll/aiEnrollClient'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/cn'
 import { Alert, Button, Spinner } from '@/shared/ui'
@@ -14,6 +15,8 @@ interface PhotoStepProps {
   onSubmit: () => void
   submitting: boolean
   error: string | undefined
+  /** AI quality feedback: photos refused by the enrollment service (id -> reasons). */
+  rejected?: ReadonlyMap<string, readonly PhotoReason[]>
 }
 
 /**
@@ -28,6 +31,7 @@ export function PhotoStep({
   onSubmit,
   submitting,
   error,
+  rejected,
 }: PhotoStepProps) {
   const t = useT()
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -151,23 +155,38 @@ export function PhotoStep({
       <p className="font-semibold">{t.join.photos.count(photos.length, MAX_ENROLL_PHOTOS)}</p>
       {photos.length > 0 && (
         <ul className="grid grid-cols-3 gap-2">
-          {photos.map((p, i) => (
-            <li key={p.id} className="relative">
-              <img
-                src={p.url}
-                alt={t.join.photos.thumbAlt(i + 1)}
-                className="aspect-square w-full rounded-2xl object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => onRemove(p.id)}
-                aria-label={t.join.photos.remove(i + 1)}
-                className="absolute top-1 right-1 grid size-11 place-items-center rounded-full bg-black/75 text-xl font-bold text-white"
-              >
-                <span aria-hidden>×</span>
-              </button>
-            </li>
-          ))}
+          {photos.map((p, i) => {
+            const reasons = rejected?.get(p.id)
+            return (
+              <li key={p.id} className="relative flex flex-col gap-1">
+                <img
+                  src={p.url}
+                  alt={t.join.photos.thumbAlt(i + 1)}
+                  className={cn(
+                    'aspect-square w-full rounded-2xl object-cover',
+                    reasons && 'ring-4 ring-danger',
+                  )}
+                />
+                {reasons && (
+                  <p className="text-xs leading-tight font-semibold text-danger">
+                    {t.join.photos.rejectedPhoto(
+                      i + 1,
+                      reasons.map((r) => t.enroll.photoReasons[r]).join(', ') ||
+                        t.enroll.photoReasons.other,
+                    )}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onRemove(p.id)}
+                  aria-label={t.join.photos.remove(i + 1)}
+                  className="absolute top-1 right-1 grid size-11 place-items-center rounded-full bg-black/75 text-xl font-bold text-white"
+                >
+                  <span aria-hidden>×</span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
 
@@ -177,7 +196,7 @@ export function PhotoStep({
         <p className="text-center text-ink-muted">{t.join.photos.minNeeded(missing)}</p>
       ) : (
         <Button size="lg" fullWidth loading={submitting} onClick={onSubmit}>
-          {t.join.photos.submit}
+          {submitting ? t.join.photos.sending : t.join.photos.submit}
         </Button>
       )}
     </div>

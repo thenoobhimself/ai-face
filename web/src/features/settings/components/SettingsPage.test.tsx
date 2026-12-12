@@ -43,4 +43,15 @@ describe('Settings', () => {
       code: 'invalid_credentials',
     })
   })
+
+  it('opens and closes the wearer voice recorder', async () => {
+    const { user } = await openSettings()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer ma voix' }))
+    const dialog = screen.getByRole('dialog', { name: 'Ma voix' })
+    expect(
+      within(dialog).getByRole('button', { name: 'Commencer l’enregistrement' }),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+    expect(screen.queryByRole('dialog', { name: 'Ma voix' })).not.toBeInTheDocument()
+  })
 })

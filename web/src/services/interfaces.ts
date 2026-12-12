@@ -61,6 +61,11 @@ export interface SettingsService {
 export interface AccountService {
   /** RPC delete_my_account: deletes the user, circle, embeddings, consents. Signs out. */
   deleteMyAccount(): Promise<void>
+  /**
+   * RPC create_wearer_ticket: single-use 30-min ticket to enroll the wearer's own voice
+   * (POST /ai/enroll/voice), so the app never announces the wearer. Memory only.
+   */
+  createWearerTicket(): Promise<string>
 }
 
 export interface Services {

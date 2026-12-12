@@ -292,6 +292,11 @@ export function createSupabaseServices(db: SupabaseClient): Services {
       // The user no longer exists server-side: drop the local session only (API.md).
       await db.auth.signOut({ scope: 'local' })
     },
+
+    async createWearerTicket() {
+      const data = await rpc<{ ticket: string }>('create_wearer_ticket')
+      return data.ticket
+    },
   }
 
   return { auth, circle, invitations, settings, account }

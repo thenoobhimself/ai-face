@@ -219,6 +219,8 @@ export const fr = {
       agree: (name: string) =>
         `J’accepte que mon visage soit utilisé pour que ${name} puisse me reconnaître.`,
       adult: 'J’ai 18 ans ou plus, ou l’accord de mon représentant légal.',
+      voice: (name: string) =>
+        `Facultatif : j’accepte aussi que ma voix soit utilisée pour que ${name} me reconnaisse quand je parle.`,
       accept: 'J’accepte',
       decline: 'Refuser',
     },
@@ -252,6 +254,11 @@ export const fr = {
       submit: 'Envoyer mes photos',
       minNeeded: (n: number) => `Encore ${n} photo${n > 1 ? 's' : ''} minimum.`,
       privacy: 'Les photos restent sur votre téléphone jusqu’à l’envoi, puis sont effacées.',
+      sending: 'Analyse de vos photos…',
+      rejected: (accepted: number, required: number) =>
+        `${accepted} photo${accepted > 1 ? 's' : ''} acceptée${accepted > 1 ? 's' : ''}, il en faut ${required}. Supprimez les photos signalées et reprenez-en.`,
+      rejectedPhoto: (n: number, reason: string) => `Photo ${n} refusée : ${reason}`,
+      accepted: 'Photo acceptée',
       guidance: {
         starting: 'Démarrage de la caméra…',
         analyzing: 'Placez votre visage dans l’ovale.',
@@ -272,6 +279,11 @@ export const fr = {
         unavailable: 'La caméra n’est pas disponible.',
       },
     },
+    voice: {
+      heading: 'Votre voix (facultatif)',
+      intro: (name: string) =>
+        `Pour que ${name} vous reconnaisse aussi quand vous parlez, même hors de son champ de vision.`,
+    },
     done: {
       heading: (name: string) => `Merci ${name} !`,
       body: (inviter: string) =>
@@ -288,6 +300,58 @@ export const fr = {
       invitation_used: 'Cette invitation a déjà été utilisée.',
       invitation_revoked: 'Cette invitation a été annulée.',
       generic: 'Impossible d’ouvrir cette invitation pour le moment.',
+    },
+  },
+  enroll: {
+    errors: {
+      not_enough_good_photos: 'Pas assez de photos de bonne qualité.',
+      voice_rejected: 'Enregistrement refusé.',
+      invalid_or_expired_ticket:
+        'Votre inscription a expiré (30 minutes). Demandez une nouvelle invitation.',
+      consent_required: 'Votre accord n’est plus valide (retiré ?).',
+      file_too_large: 'Fichier trop volumineux.',
+      enrollment_disabled: 'L’enregistrement n’est pas disponible pour le moment.',
+      network: 'Connexion impossible. Vérifiez votre réseau et réessayez.',
+      enrollment_failed: 'L’enregistrement a échoué. Réessayez.',
+    },
+    photoReasons: {
+      no_face: 'aucun visage détecté',
+      several_faces: 'plusieurs visages',
+      too_small: 'visage trop petit, rapprochez-vous',
+      not_visible: 'visage pas assez visible',
+      blurry: 'photo floue',
+      head_turned: 'tête trop tournée',
+      different_person: 'ne semble pas être la même personne',
+      unreadable: 'image illisible',
+      other: 'photo refusée',
+    },
+    voice: {
+      instructions: (s: number) =>
+        `Au calme et seul·e, lisez ce texte à voix haute, naturellement, pendant ${s} secondes.`,
+      text: 'Bonjour, je m’appelle… et je teste FACEConnect. Aujourd’hui il fait beau, je suis venu avec des amis et nous allons faire une petite démonstration. Je compte jusqu’à dix : un, deux, trois, quatre, cinq, six, sept, huit, neuf, dix. Merci et à bientôt.',
+      start: 'Commencer l’enregistrement',
+      recording: (left: number) => `Enregistrement… encore ${left} s`,
+      progress: 'Progression de l’enregistrement',
+      cancel: 'Annuler',
+      recorded: 'Enregistrement terminé.',
+      send: 'Envoyer l’enregistrement',
+      retry: 'Recommencer',
+      skip: 'Passer cette étape',
+      success: 'Votre voix a bien été enregistrée.',
+      continue: 'Continuer',
+      reasons: {
+        too_short: 'Pas assez de parole : lisez le texte jusqu’au bout, sans pause.',
+        too_noisy: 'Trop de bruit autour de vous : mettez-vous au calme.',
+        clipping: 'Son saturé : éloignez un peu le téléphone.',
+        several_speakers: 'Plusieurs voix entendues : une seule personne doit parler.',
+        invalid_audio: 'Enregistrement illisible : réessayez.',
+        other: 'Enregistrement refusé : réessayez.',
+      },
+      micError: {
+        denied: 'Accès au micro refusé. Autorisez-le dans les réglages du navigateur.',
+        insecure: 'Le micro nécessite une connexion sécurisée (https).',
+        unsupported: 'Ce navigateur ne permet pas d’enregistrer le son.',
+      },
     },
   },
   revoke: {
@@ -307,6 +371,11 @@ export const fr = {
     audioHint: 'Utilisez des écouteurs pour rester discret.',
     testVoice: 'Tester la voix',
     testVoiceSample: 'Sami',
+    wearerVoiceTitle: 'Ma voix',
+    wearerVoiceHint:
+      'Enregistrez votre voix : FACEConnect ne vous annoncera jamais vous-même quand vous parlez.',
+    wearerVoiceButton: 'Enregistrer ma voix',
+    wearerVoiceClose: 'Fermer',
     sensitivitySection: 'Reconnaissance',
     sensitivityLegend: 'Sensibilité',
     sensitivity: {

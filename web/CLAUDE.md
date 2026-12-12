@@ -199,6 +199,14 @@ src/
     unavailable (no https, permission denied). Live camera needs a secure context.
   - Photos are Blobs in memory only (`CapturedPhoto`), object URLs revoked on remove, after
     upload and on unmount. Never write them to storage.
+- **Enrollment upload** (`shared/enroll/`, Supabase only): after `accept_invitation`, the
+  photos go to `POST /ai/enroll/face` with `faceTicket` (`aiEnrollClient.ts`, multipart,
+  no cookies). A 422 `not_enough_good_photos` flags refused photos (red ring + reason) and
+  the guest retakes with the **same ticket** (quality is checked before the ticket is
+  consumed; accept is not called again). Optional voice (third consent box) →
+  `voice` step: `VoiceEnrollment` + `useVoiceRecorder` (MediaRecorder, 15 s, memory only) →
+  `/ai/enroll/voice` with `voiceTicket`. Settings → "Enregistrer ma voix" uses
+  `account.createWearerTicket()` (`create_wearer_ticket`). Mock adapter: no tickets, no upload.
 - **Revoke** (`/revoke`, public): the guest's code travels in the URL **#fragment** (never
   sent to servers or logs) and is removed from the address bar after success.
 - `paths` (incl. `join(token)`, `revoke(code)`) lives in `shared/config/paths.ts`.

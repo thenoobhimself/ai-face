@@ -4,7 +4,8 @@ import { Button, Card } from '@/shared/ui'
 
 interface ConsentStepProps {
   inviterName: string
-  onAccept: () => void
+  /** allowVoice: the optional, separate voice box was ticked */
+  onAccept: (allowVoice: boolean) => void
   onDecline: () => void
 }
 
@@ -30,11 +31,15 @@ function Checkbox({
   )
 }
 
-/** Explicit, granular consent (biometric data): both boxes required, nothing pre-ticked. */
+/**
+ * Explicit, granular consent (biometric data): face + age boxes required, voice optional
+ * (its own box, recorded as allow_voice). Nothing pre-ticked.
+ */
 export function ConsentStep({ inviterName, onAccept, onDecline }: ConsentStepProps) {
   const t = useT()
   const [agree, setAgree] = useState(false)
   const [adult, setAdult] = useState(false)
+  const [voice, setVoice] = useState(false)
 
   return (
     <>
@@ -48,7 +53,8 @@ export function ConsentStep({ inviterName, onAccept, onDecline }: ConsentStepPro
       </Card>
       <Checkbox label={t.join.consent.agree(inviterName)} checked={agree} onChange={setAgree} />
       <Checkbox label={t.join.consent.adult} checked={adult} onChange={setAdult} />
-      <Button size="lg" fullWidth disabled={!agree || !adult} onClick={onAccept}>
+      <Checkbox label={t.join.consent.voice(inviterName)} checked={voice} onChange={setVoice} />
+      <Button size="lg" fullWidth disabled={!agree || !adult} onClick={() => onAccept(voice)}>
         {t.join.consent.accept}
       </Button>
       <Button variant="secondary" size="lg" fullWidth onClick={onDecline}>

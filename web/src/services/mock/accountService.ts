@@ -1,3 +1,4 @@
+import { randomToken } from '@/shared/lib/id'
 import type { AccountService } from '../interfaces'
 import { emitSession } from './authService'
 import { readDb, requireUserId, writeDb, type MockContext } from './db'
@@ -16,6 +17,13 @@ export function createMockAccountService(ctx: MockContext): AccountService {
       db.sessionUserId = null
       writeDb(ctx, db)
       emitSession(ctx, null)
+    },
+
+    async createWearerTicket() {
+      await ctx.delay()
+      requireUserId(readDb(ctx))
+      // The AI service in local mode has no enrollment endpoint (503): mock ticket only.
+      return randomToken()
     },
   }
 }

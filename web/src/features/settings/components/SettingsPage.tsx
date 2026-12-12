@@ -9,6 +9,7 @@ import { getSpeech } from '@/shared/speech'
 import { Alert, Button, Card, ConfirmDialog, Page, RadioCardGroup, Switch } from '@/shared/ui'
 import { useDeleteAccount } from '../api/account'
 import { useSettings, useUpdateSettings } from '../api/settings'
+import { WearerVoiceDialog } from './WearerVoiceDialog'
 
 const SENSITIVITIES: readonly Sensitivity[] = ['low', 'medium', 'high']
 const COOLDOWNS = [30, 60, 120, 300] as const
@@ -22,6 +23,7 @@ export function SettingsPage() {
   const signOut = useSignOut()
   const deleteAccount = useDeleteAccount()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [recordingVoice, setRecordingVoice] = useState(false)
   const speech = getSpeech()
   const install = useInstallState()
 
@@ -74,6 +76,17 @@ export function SettingsPage() {
           options={COOLDOWNS.map((s) => ({ value: s, label: t.settings.cooldownOption(s) }))}
         />
       </Card>
+
+      <Card aria-labelledby="wearer-voice-title" className="flex flex-col gap-3">
+        <h2 id="wearer-voice-title" className="text-lg font-bold">
+          {t.settings.wearerVoiceTitle}
+        </h2>
+        <p className="text-ink-muted">{t.settings.wearerVoiceHint}</p>
+        <Button variant="secondary" fullWidth onClick={() => setRecordingVoice(true)}>
+          {t.settings.wearerVoiceButton}
+        </Button>
+      </Card>
+      {recordingVoice && <WearerVoiceDialog onClose={() => setRecordingVoice(false)} />}
 
       <Card aria-labelledby="recognition-title" className="flex flex-col gap-3">
         <h2 id="recognition-title" className="text-lg font-bold">
