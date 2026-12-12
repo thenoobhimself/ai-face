@@ -6,3 +6,20 @@ supabase/.branches/
 __pycache__/
 node_modules/
 .venv/
+
+# Voices are personal data: never commit recordings or embeddings
+dataset/
+speakers/
+speakers_tel/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.flac
+*.npy
+*.npz
+.pytest_cache/
+wearer.*
