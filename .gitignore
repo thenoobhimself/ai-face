@@ -1,0 +1,9 @@
+.env
+data/
+calib/
+*.png
+__pycache__/
+.venv/
+photos/
+
+.pytest_cache/
