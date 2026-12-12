@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+
+/*
+ * Design tokens (Stitch "glass" design). Light, warm, calm.
+ * Every text/background pair below is WCAG AA on the page background and on glass
+ * (measured on #FAF7F2 and #FFFFFF). Colours that fail as text are marked "decorative".
+ */
+@theme {
+  /* Surfaces */
+  --color-bg: #faf7f2;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f1ec;
+  --color-border: #e7e2da; /* decorative separators */
+  --color-border-strong: #8a8f9c; /* input outlines: 3:1 non-text contrast */
+
+  /* Text */
+  --color-ink: #1b1f2a; /* 15.4:1 */
+  --color-ink-2: #5b6170; /* secondary, 5.8:1 */
+  --color-ink-muted: #5b6170; /* legacy alias of ink-2 */
+  --color-ink-subtle: #6b7080; /* muted text, 4.6:1 (the mockup's #8A8F9C fails AA) */
+  --color-ink-faint: #8a8f9c; /* decorative only (icons next to a label, dividers) */
+
+  /* Primary */
+  --color-accent: #0f766e; /* teal, white text 5.5:1 */
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e2f0ee; /* tinted pill behind active nav icon */
+
+  /* Feedback */
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b42318;
+  --color-danger-strong: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #1d4ed8;
+
+  /* Signature colours: ring/dot (decorative) + ink (AA text) + soft (glow, tints) */
+  --color-sig-amber: #f59e0b;
+  --color-sig-amber-ink: #b45309;
+  --color-sig-amber-soft: #fde7b8;
+  --color-sig-purple: #8b5cf6;
+  --color-sig-purple-ink: #6d28d9;
+  --color-sig-purple-soft: #e6dcfd;
+  --color-sig-coral: #f87160;
+  --color-sig-coral-ink: #b93a2e;
+  --color-sig-coral-soft: #fdd9d2;
+  --color-sig-teal: #14b8a6;
+  --color-sig-teal-ink: #0f766e;
+  --color-sig-teal-soft: #ccf1eb;
+  --color-sig-blue: #3b82f6;
+  --color-sig-blue-ink: #1d4ed8;
+  --color-sig-blue-soft: #d7e6fd;
+  --color-sig-rose: #ec4899;
+  --color-sig-rose-ink: #be185d;
+  --color-sig-rose-soft: #fbd6e7;
+
+  /* Ambient pastel blobs */
+  --color-blob-peach: #ffd9c4;
+  --color-blob-lilac: #e4d8ff;
+  --color-blob-mint: #cdf2e2;
+  --color-blob-amber: #ffe6b0;
+
+  /* Shape */
+  --radius-btn: 14px;
+  --radius-card: 24px;
+  --radius-video: 28px;
+  --shadow-glass: 0 8px 32px rgb(27 31 42 / 0.06);
+  --shadow-glass-lg: 0 16px 48px rgb(27 31 42 / 0.1);
+
+  /* Type: page title 28px, big recognized name 44px */
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title--font-weight: 700;
+  --text-name: 1.0625rem; /* 17px */
+  --text-name--line-height: 1.35;
+  --text-hero: 2.75rem; /* 44px */
+  --text-hero--line-height: 1.05;
+
+  --font-sans:
+    'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+}
+
+/*
+ * Glass surfaces. Use only on cards, floating bars and overlays: never put a blurred
+ * surface inside another one (use `glass-nested`, no blur).
+ */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.6);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: rgb(255 255 255 / 0.92);
+  }
+}
+
+/* Stronger fill: text over video or busy backgrounds stays AA */
+@utility glass-strong {
+  background-color: rgb(255 255 255 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: rgb(255 255 255 / 0.95);
+  }
+}
+
+/* Inside a glass card: same look, no second blur */
+@utility glass-nested {
+  background-color: rgb(255 255 255 / 0.7);
+  border: 1px solid rgb(255 255 255 / 0.9);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

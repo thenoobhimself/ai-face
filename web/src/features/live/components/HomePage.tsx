@@ -1,0 +1,47 @@
+import { useNavigate } from 'react-router'
+import { paths } from '@/shared/config/paths'
+import { useT } from '@/shared/i18n'
+import { Button, ButtonLink, Card, Page } from '@/shared/ui'
+import { useLiveSession } from './liveSessionContext'
+import { StreamStatusBadge } from './StreamStatusBadge'
+
+export function HomePage() {
+  const t = useT()
+  const navigate = useNavigate()
+  const { active, start, stop, player } = useLiveSession()
+
+  return (
+    <Page title={t.home.title}>
+      <p className="text-lg text-ink-muted">{t.app.tagline}</p>
+      <Card className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">{t.home.cameraStatus}</h2>
+          <StreamStatusBadge status={player.status} />
+        </div>
+        {!active && <p className="text-ink-muted">{t.home.idleHint}</p>}
+      </Card>
+
+      {active ? (
+        <div className="flex flex-col gap-3">
+          <ButtonLink to={paths.live} size="lg" fullWidth>
+            {t.home.openLive}
+          </ButtonLink>
+          <Button variant="secondary" size="lg" fullWidth onClick={stop}>
+            {t.home.stop}
+          </Button>
+        </div>
+      ) : (
+        <Button
+          size="lg"
+          fullWidth
+          onClick={() => {
+            start() // in the tap handler: unlocks speech on iOS
+            void navigate(paths.live)
+          }}
+        >
+          {t.home.start}
+        </Button>
+      )}
+    </Page>
+  )
+}

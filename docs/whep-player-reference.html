@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACEConnect - Live</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; font-family: system-ui, sans-serif; }
+  video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #status { position: fixed; top: 12px; left: 12px; padding: 6px 12px; border-radius: 20px;
+            background: rgba(0,0,0,.6); color: #fff; font-size: 14px; }
+  #status.live { background: #16a34a; }
+</style>
+</head>
+<body>
+<video id="video" autoplay playsinline muted></video>
+<div id="status">Connecting...</div>
+<script>
+const WHEP_URL = location.origin + "/live/osmo/whep";
+const RETRY_MS = 2000;
+const video = document.getElementById("video");
+const statusEl = document.getElementById("status");
+let pc = null, retryTimer = null;
+
+function setStatus(t, live = false) { statusEl.textContent = t; statusEl.className = live ? "live" : ""; }
+
+function scheduleRetry(msg) {
+  setStatus(msg);
+  if (pc) { pc.close(); pc = null; }
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(connect, RETRY_MS);
+}
+
+function waitIce(p) {
+  if (p.iceGatheringState === "complete") return Promise.resolve();
+  return new Promise(r => {
+    const c = () => { if (p.iceGatheringState === "complete") { p.removeEventListener("icegatheringstatechange", c); r(); } };
+    p.addEventListener("icegatheringstatechange", c);
+    setTimeout(r, 2000);
+  });
+}
+
+async function connect() {
+  try {
+    setStatus("Connecting...");
+    pc = new RTCPeerConnection();
+    pc.addTransceiver("video", { direction: "recvonly" });
+    pc.addTransceiver("audio", { direction: "recvonly" });
+    pc.ontrack = e => { if (video.srcObject !== e.streams[0]) video.srcObject = e.streams[0]; };
+    pc.onconnectionstatechange = () => {
+      const s = pc && pc.connectionState;
+      if (s === "connected") setStatus("LIVE", true);
+      if (s === "failed" || s === "disconnected" || s === "closed") scheduleRetry("Connection lost - reconnecting...");
+    };
+    await pc.setLocalDescription(await pc.createOffer());
+    await waitIce(pc);
+    const res = await fetch(WHEP_URL, { method: "POST", headers: { "Content-Type": "application/sdp" }, body: pc.localDescription.sdp });
+    if (res.status === 404) return scheduleRetry("Waiting for camera...");
+    if (!res.ok) return scheduleRetry("Server error " + res.status + " - retrying...");
+    await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
+  } catch (e) { scheduleRetry("Server unreachable - retrying..."); }
+}
+
+window.addEventListener("online", () => scheduleRetry("Network changed - reconnecting..."));
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && (!pc || pc.connectionState !== "connected")) connect();
+});
+connect();
+</script>
+</body>
+</html>

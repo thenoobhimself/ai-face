@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+coverage
+*.local
+*.tsbuildinfo
+
+# Env: only the example is committed
+.env
+.env.*
+!.env.example
+
+.DS_Store
+Thumbs.db
