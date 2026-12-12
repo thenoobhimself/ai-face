@@ -1,19 +1,20 @@
+import { Check, Hourglass, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
 
 export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
-const dots: Record<StatusTone, string> = {
-  neutral: 'bg-ink-faint',
-  info: 'bg-info',
-  success: 'bg-success',
-  warning: 'bg-warning',
-  danger: 'bg-danger',
+/** Icon + colour per tone: the word (label) and the icon carry the meaning, not the colour. */
+const icons: Record<Exclude<StatusTone, 'neutral'>, { Icon: LucideIcon; color: string }> = {
+  info: { Icon: Info, color: 'text-info' },
+  success: { Icon: Check, color: 'text-success' },
+  warning: { Icon: Hourglass, color: 'text-warning' },
+  danger: { Icon: TriangleAlert, color: 'text-danger' },
 }
 
 interface StatusPillProps {
   label: string
   tone?: StatusTone
-  /** animate the dot (connecting / live) */
+  /** animate the icon (connecting / live) */
   pulse?: boolean
   /** stronger fill when shown over video */
   overMedia?: boolean
@@ -22,7 +23,7 @@ interface StatusPillProps {
   className?: string
 }
 
-/** Glass pill with a coloured dot. Status = text + colour, never colour alone. */
+/** Pill with a status icon and a word. Status = word + icon + colour, never colour alone. */
 export function StatusPill({
   label,
   tone = 'success',
@@ -31,6 +32,7 @@ export function StatusPill({
   live = true,
   className,
 }: StatusPillProps) {
+  const icon = tone === 'neutral' ? null : icons[tone]
   return (
     <span
       role={live ? 'status' : undefined}
@@ -40,10 +42,15 @@ export function StatusPill({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn('size-2 rounded-full', dots[tone], pulse && 'animate-pulse')}
-      />
+      {icon ? (
+        <icon.Icon
+          aria-hidden
+          strokeWidth={2.5}
+          className={cn('size-3.5 shrink-0', icon.color, pulse && 'animate-pulse')}
+        />
+      ) : (
+        <span aria-hidden className="size-2 rounded-full bg-ink-faint" />
+      )}
       {label}
     </span>
   )

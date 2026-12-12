@@ -1,7 +1,8 @@
 import type { CircleMember } from '@/services'
 import { useT } from '@/shared/i18n'
 import { formatDate } from '@/shared/lib/date'
-import { Button } from '@/shared/ui'
+import { cn } from '@/shared/lib/cn'
+import { Button, signatureStyles } from '@/shared/ui'
 
 interface MemberCardProps {
   member: CircleMember
@@ -19,7 +20,11 @@ export function MemberCard({ member, onRename, onRevoke }: MemberCardProps) {
       <div className="flex items-start gap-4">
         <span
           aria-hidden
-          className="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-accent-ink"
+          className={cn(
+            'grid size-14 shrink-0 place-items-center rounded-full bg-white text-2xl font-extrabold ring-[3px] ring-inset',
+            signatureStyles[member.color].ring,
+            signatureStyles[member.color].text,
+          )}
         >
           {member.displayName.charAt(0).toUpperCase()}
         </span>

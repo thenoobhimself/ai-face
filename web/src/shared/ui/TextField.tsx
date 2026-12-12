@@ -27,7 +27,7 @@ export function TextField({ label, hint, error, trailing, className, ...rest }: 
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'min-h-14 w-full rounded-btn border bg-white/75 px-4 text-base text-ink placeholder:text-ink-subtle',
+            'min-h-14 w-full rounded-btn border bg-white px-4 text-base text-ink placeholder:text-ink-subtle',
             error
               ? 'border-2 border-danger'
               : 'border-border-strong focus:border-2 focus:border-accent',

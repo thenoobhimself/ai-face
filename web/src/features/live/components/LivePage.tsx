@@ -3,7 +3,7 @@ import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/cn'
 import { getSpeech } from '@/shared/speech'
-import { Button, Page } from '@/shared/ui'
+import { AmbientBackground, Button, Page } from '@/shared/ui'
 import { SpeakerIcon } from '@/shared/ui/icons'
 import { isMockFaces, useFaceDetections } from '../hooks/useFaceDetections'
 import { FaceOverlay } from './FaceOverlay'
@@ -76,6 +76,7 @@ export function LivePage() {
         <FaceOverlay detections={detections} videoRef={devPreview ? previewRef : videoRef} />
       </div>
 
+      {!showVideo && <AmbientBackground variant="pastel" />}
       {!showVideo && (
         <div
           className={cn(

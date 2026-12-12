@@ -35,7 +35,7 @@ export function ListRow({
 }: ListRowProps) {
   const classes = cn(
     'glass flex min-h-[72px] w-full items-center gap-3.5 rounded-card px-4 py-3 text-left',
-    (to !== undefined || onClick) && 'transition hover:bg-white/75 active:scale-[0.99]',
+    (to !== undefined || onClick) && 'transition hover:bg-white active:scale-[0.99]',
     className,
   )
   const content = (

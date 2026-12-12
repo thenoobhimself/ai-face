@@ -1,8 +1,9 @@
 import { cn } from '@/shared/lib/cn'
 
 /**
- * primary = solid teal, glass = frosted with ink text, danger-soft = pale red,
- * danger = solid red (final confirmation only), ghost = text only.
+ * primary = solid teal (darker on hover/press), glass = near-opaque white with ink text,
+ * danger-soft = brick text on a pale background, danger = solid brick (final confirmation
+ * only), ghost = text only.
  * `secondary` is kept as an alias of `glass`.
  */
 export type ButtonVariant = 'primary' | 'glass' | 'secondary' | 'danger-soft' | 'danger' | 'ghost'
@@ -13,14 +14,15 @@ const base =
   'active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ' +
   'select-none [&_svg]:size-5 [&_svg]:shrink-0'
 
-const glass = 'glass text-ink hover:bg-white/75'
+const glass = 'glass text-ink hover:bg-white'
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-accent-ink shadow-[0_6px_20px_rgb(15_118_110/0.25)] hover:bg-accent/90',
+  primary:
+    'bg-accent text-accent-ink shadow-[0_6px_20px_rgb(15_118_110/0.25)] hover:bg-accent-hover active:bg-accent-hover',
   glass,
   secondary: glass,
-  'danger-soft': 'bg-danger-soft text-danger hover:bg-danger-soft/80',
-  danger: 'bg-danger-strong text-white hover:bg-danger-strong/90',
+  'danger-soft': 'border border-danger/25 bg-danger-soft text-danger hover:border-danger/50',
+  danger: 'bg-danger-strong text-white hover:bg-danger-strong/90 active:bg-danger-strong/90',
   ghost: 'text-ink hover:bg-white/60',
 }
 

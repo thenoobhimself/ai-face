@@ -18,7 +18,7 @@ export function VoiceToasts({ toasts }: { toasts: readonly Recognition[] }) {
         return (
           <p
             key={r.id}
-            className="flex min-h-11 animate-voice-toast items-center gap-2 rounded-full border border-white bg-white/75 px-4 py-2 text-[15px] text-ink shadow-glass backdrop-blur-md motion-reduce:animate-none"
+            className="flex min-h-11 animate-voice-toast items-center gap-2 rounded-full border border-white bg-white/80 px-4 py-2 text-[15px] text-ink shadow-glass backdrop-blur-md motion-reduce:animate-none"
           >
             <span aria-hidden>🎙</span>
             <span className={cn('size-2.5 shrink-0 rounded-full', s.dot)} aria-hidden />

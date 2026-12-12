@@ -160,7 +160,7 @@ export function FaceOverlay({ detections, videoRef, safeTop = 64, className }: F
                 {!pending && (
                   <div
                     className={cn(
-                      'absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white bg-white/70 whitespace-nowrap text-ink shadow-glass backdrop-blur-md',
+                      'absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white bg-white/80 whitespace-nowrap text-ink shadow-glass backdrop-blur-md',
                       place === 'above' ? 'bottom-full mb-2' : 'top-full mt-2',
                       known ? 'h-[34px] px-3 text-[14px]' : 'h-7 px-2.5 text-[12px] font-semibold',
                     )}

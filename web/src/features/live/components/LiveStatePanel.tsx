@@ -1,3 +1,4 @@
+import { Hourglass } from 'lucide-react'
 import { useT } from '@/shared/i18n'
 import { Button, GlassCard, Spinner } from '@/shared/ui'
 import { CameraIcon } from '@/shared/ui/icons'
@@ -36,10 +37,7 @@ export function LiveStatePanel() {
         </>
       ) : status === 'waiting' ? (
         <>
-          <span aria-hidden className="relative flex size-3">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-sig-amber opacity-60" />
-            <span className="relative inline-flex size-3 rounded-full bg-sig-amber" />
-          </span>
+          <Hourglass aria-hidden strokeWidth={2.25} className="size-6 text-warning" />
           <p className="text-xl font-bold">{t.live.waitingTitle}</p>
           <p className="text-[15px] text-ink-2">{t.live.waitingHint}</p>
         </>

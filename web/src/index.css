@@ -5,9 +5,9 @@
 @import '@fontsource/plus-jakarta-sans/latin-700.css';
 
 /*
- * Design tokens (Stitch "glass" design). Light, warm, calm.
- * Every text/background pair below is WCAG AA on the page background and on glass
- * (measured on #FAF7F2 and #FFFFFF). Colours that fail as text are marked "decorative".
+ * Design tokens. Light, warm, calm. Every text/background pair is WCAG AA or better on
+ * the page background and on cards (#FAF7F2, #FFFFFF); body text is AAA.
+ * Colours that fail as text are marked "decorative".
  */
 @theme {
   /* Voice toast: slides in, stays ~4 s, fades out (static under prefers-reduced-motion) */
@@ -27,56 +27,75 @@
       transform: translateY(0);
     }
   }
+  /*
+   * Accessible palette (2026-12-12). Target users: autistic people (calm, low stimulation),
+   * older adults / Alzheimer's (strong contrast), colour-blind users (Okabe-Ito signatures).
+   * Colour is never the only signal: statuses carry an icon + a word, members a name.
+   * Ratios are checked by src/shared/ui/theme.contrast.test.ts.
+   */
+
   /* Surfaces */
-  --color-bg: #faf7f2;
+  --color-bg: #faf7f2; /* warm cream */
+  --color-bg-warm: #f5eedf; /* top of the static background gradient */
   --color-surface: #ffffff;
   --color-surface-2: #f4f1ec;
-  --color-border: #e7e2da; /* decorative separators */
+  --color-border: #e7e1d6; /* card borders, decorative separators */
   --color-border-strong: #8a8f9c; /* input outlines: 3:1 non-text contrast */
 
   /* Text */
-  --color-ink: #1b1f2a; /* 15.4:1 */
-  --color-ink-2: #5b6170; /* secondary, 5.8:1 */
-  --color-ink-muted: #5b6170; /* legacy alias of ink-2 */
-  --color-ink-subtle: #6b7080; /* muted text, 4.6:1 (the mockup's #8A8F9C fails AA) */
-  --color-ink-faint: #8a8f9c; /* decorative only (icons next to a label, dividers) */
+  --color-ink: #1b1f2a; /* primary text, 15.4:1 on bg (AAA) */
+  --color-ink-2: #4b5160; /* secondary text, 7.4:1 on bg */
+  --color-ink-muted: #4b5160; /* legacy alias of ink-2 */
+  --color-ink-subtle: #4b5160; /* placeholders, hints: same readable grey */
+  --color-ink-faint: #8a8f9c; /* decorative only (chevrons, dividers, inactive dots) */
 
   /* Primary */
-  --color-accent: #0f766e; /* teal, white text 5.5:1 */
+  --color-accent: #0f766e; /* teal: buttons, active nav, links, toggles on. White text 5.5:1 */
+  --color-accent-hover: #0b5e58; /* hover / pressed. White text 7.6:1 */
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e2f0ee; /* tinted pill behind active nav icon */
+  --color-accent-soft: #e1f2ef; /* active nav pill (teal label 4.7:1) */
 
-  /* Feedback */
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #b42318;
-  --color-danger-strong: #b42318;
-  --color-danger-soft: #fdecea;
+  /* Status: always with an icon + a word */
+  --color-success: #15803d; /* ready, 4.7:1 */
+  --color-success-soft: #eef8f1;
+  --color-warning: #b45309; /* waiting / connecting; also any amber-toned text, 4.7:1 */
+  --color-danger: #c2410c; /* problem / error: brick orange instead of red, 4.9:1 */
+  --color-danger-strong: #c2410c; /* solid danger button, white text 5.2:1 */
+  --color-danger-soft: #fdede6; /* danger button / alert background (danger text 4.55:1) */
   --color-info: #1d4ed8;
+  --color-info-soft: #e6eefc;
 
-  /* Signature colours: ring/dot (decorative) + ink (AA text) + soft (glow, tints) */
-  --color-greeting-day: #f59e0b; /* decorative sun icon (Home) */
-  --color-greeting-evening: #6366f1; /* decorative moon icon (Home) */
-  --color-sig-amber: #f59e0b;
-  --color-sig-amber-ink: #b45309;
-  --color-sig-amber-soft: #fde7b8;
-  --color-sig-purple: #8b5cf6;
-  --color-sig-purple-ink: #6d28d9;
-  --color-sig-purple-soft: #e6dcfd;
-  --color-sig-coral: #f87160;
-  --color-sig-coral-ink: #b93a2e;
-  --color-sig-coral-soft: #fdd9d2;
-  --color-sig-teal: #14b8a6;
-  --color-sig-teal-ink: #0f766e;
-  --color-sig-teal-soft: #ccf1eb;
-  --color-sig-blue: #3b82f6;
-  --color-sig-blue-ink: #1d4ed8;
-  --color-sig-blue-soft: #d7e6fd;
-  --color-sig-rose: #ec4899;
-  --color-sig-rose-ink: #be185d;
-  --color-sig-rose-soft: #fbd6e7;
+  /* Decorative greeting icons (Home) */
+  --color-greeting-day: #e69f00;
+  --color-greeting-evening: #4f46e5;
 
-  /* Ambient pastel blobs */
+  /*
+   * Signature colours: Okabe-Ito, colour-blind safe. Keys are unchanged (stored data),
+   * values remapped here only: amber=orange, blue=blue, teal=bluish green,
+   * rose=reddish purple, coral=vermillion, purple=sky blue.
+   * base = rings, boxes, dots (decorative, next to a name); -ink = text, >= 4.5:1 on
+   * bg and white; -soft = tints.
+   */
+  --color-sig-amber: #e69f00;
+  --color-sig-amber-ink: #936600;
+  --color-sig-amber-soft: #faeac7;
+  --color-sig-blue: #0072b2;
+  --color-sig-blue-ink: #0072b2;
+  --color-sig-blue-soft: #c7e0ee;
+  --color-sig-teal: #009e73;
+  --color-sig-teal-ink: #007e5c;
+  --color-sig-teal-soft: #c7eae0;
+  --color-sig-rose: #cc79a7;
+  --color-sig-rose-ink: #9a5b7e;
+  --color-sig-rose-soft: #f4e2ec;
+  --color-sig-coral: #d55e00;
+  --color-sig-coral-ink: #b65000;
+  --color-sig-coral-soft: #f6dcc7;
+  --color-sig-purple: #56b4e9;
+  --color-sig-purple-ink: #387597;
+  --color-sig-purple-soft: #daeffa;
+
+  /* Pastel blobs: only behind the /camera waiting state (static, subtle) */
   --color-blob-peach: #ffd9c4;
   --color-blob-lilac: #e4d8ff;
   --color-blob-mint: #cdf2e2;
@@ -108,21 +127,22 @@
  * surface inside another one (use `glass-nested`, no blur).
  */
 @utility glass {
-  background-color: rgb(255 255 255 / 0.6);
-  border: 1px solid rgb(255 255 255 / 0.8);
+  /* Cards on the cream background: near-opaque white so text always sits on a solid surface */
+  background-color: rgb(255 255 255 / 0.88);
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-glass);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
 
   @supports not (backdrop-filter: blur(1px)) {
-    background-color: rgb(255 255 255 / 0.92);
+    background-color: rgb(255 255 255 / 0.96);
   }
 }
 
-/* Stronger fill: text over video or busy backgrounds stays AA */
+/* Overlays on the video (/camera status pill, labels, nav): white 80% + blur, ink text */
 @utility glass-strong {
-  background-color: rgb(255 255 255 / 0.82);
-  border: 1px solid rgb(255 255 255 / 0.9);
+  background-color: rgb(255 255 255 / 0.8);
+  border: 1px solid rgb(255 255 255);
   box-shadow: var(--shadow-glass);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
@@ -134,8 +154,8 @@
 
 /* Inside a glass card: same look, no second blur */
 @utility glass-nested {
-  background-color: rgb(255 255 255 / 0.7);
-  border: 1px solid rgb(255 255 255 / 0.9);
+  background-color: rgb(255 255 255 / 0.92);
+  border: 1px solid var(--color-border);
 }
 
 @layer base {

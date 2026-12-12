@@ -4,7 +4,7 @@ import type { StreamStatus } from '../types'
 
 const tone: Record<StreamStatus, StatusTone> = {
   idle: 'neutral',
-  connecting: 'info',
+  connecting: 'warning',
   waiting: 'warning',
   live: 'success',
   reconnecting: 'warning',
