@@ -7,9 +7,8 @@ Work is on `feature/supabase-backend`. Four migrations deployed with explicit us
 authorization on 2026-12-12. Development and delivery stay on this feature branch;
 main is not modified or merged.
 
-See [setup](supabase/README.md), [API](supabase/API.md), [ERD](supabase/ERD.md),
-[security decisions](supabase/SECURITY.md) and [test results](supabase/TESTING.md).
-See [final review and deployment report](supabase/REVIEW.md).
-React and AI teams: start with the [simple integration guide](supabase/INTEGRATION.md).
+Start with [setup and React/Python integration](supabase/README.md).
+Use the [API and security contract](supabase/API.md), [database diagram](supabase/ERD.md)
+and [verification and deployment report](supabase/TESTING.md) as references.
 
 Local verification: `npm ci --ignore-scripts`, `npm test`, `npm run check`.
