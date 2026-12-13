@@ -10,6 +10,7 @@ import { dayPart, firstName, formatToday } from '../lib/greeting'
 import { useLiveSession } from './liveSessionContext'
 import { RecentList } from './RecentList'
 import { StreamStatusBadge } from './StreamStatusBadge'
+import { VoicePrototypeCard } from './VoicePrototypeCard'
 
 export function HomePage() {
   const t = useT()
@@ -64,6 +65,8 @@ export function HomePage() {
           {t.home.start}
         </Button>
       )}
+
+      <VoicePrototypeCard />
 
       <RecentList items={recent} />
     </Page>

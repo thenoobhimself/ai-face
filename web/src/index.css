@@ -3,6 +3,7 @@
 @import '@fontsource/plus-jakarta-sans/latin-500.css';
 @import '@fontsource/plus-jakarta-sans/latin-600.css';
 @import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-800.css';
 
 /*
  * Design tokens. Light, warm, calm. Every text/background pair is WCAG AA or better on
@@ -10,6 +11,16 @@
  * Colours that fail as text are marked "decorative".
  */
 @theme {
+  /* Voice prototype ring: fills once over 8 s (stroke-dashoffset from --ring-len to 0) */
+  --animate-voice-ring: voice-ring 8s linear forwards;
+  @keyframes voice-ring {
+    from {
+      stroke-dashoffset: var(--ring-len);
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
   /* Voice toast: slides in, stays ~4 s, fades out (static under prefers-reduced-motion) */
   --animate-voice-toast: voice-toast 4.5s ease-out both;
   @keyframes voice-toast {
@@ -53,6 +64,7 @@
   --color-accent: #0f766e; /* teal: buttons, active nav, links, toggles on. White text 5.5:1 */
   --color-accent-hover: #0b5e58; /* hover / pressed. White text 7.6:1 */
   --color-accent-ink: #ffffff;
+  --color-accent-deep: #0b4f4a; /* deep teal text on white (AAA) */
   --color-accent-soft: #e1f2ef; /* active nav pill (teal label 4.7:1) */
 
   /* Status: always with an icon + a word */

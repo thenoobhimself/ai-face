@@ -83,6 +83,20 @@ export const fr = {
     openLive: 'Voir le direct',
     cameraStatus: 'Caméra',
     idleHint: 'Lance le direct dans DJI Mimo, puis appuie sur Démarrer.',
+    voice: {
+      button: 'Reconnaissance vocale',
+      title: 'Reconnaissance vocale',
+      subtitle: 'Sans caméra, avec le micro du téléphone',
+      listening: (s: number) => `J’écoute… ${s} s`,
+      listeningHint: 'Laisse la personne parler',
+      stop: 'Arrêter',
+      soonTitle: 'Bientôt disponible',
+      soonBody:
+        'Sans caméra, FACEConnect reconnaîtra tes proches à leur voix grâce au micro du téléphone ou de tes écouteurs.',
+      ok: 'Compris',
+      liveListening: 'Écoute en cours',
+      liveSoon: 'Bientôt disponible',
+    },
   },
   live: {
     title: 'En direct',
