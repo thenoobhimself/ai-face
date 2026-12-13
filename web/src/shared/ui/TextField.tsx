@@ -18,7 +18,7 @@ export function TextField({ label, hint, error, trailing, className, ...rest }: 
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-[15px] font-semibold">
+      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
         {label}
       </label>
       <div className="relative">
@@ -40,12 +40,12 @@ export function TextField({ label, hint, error, trailing, className, ...rest }: 
         )}
       </div>
       {hint && (
-        <p id={hintId} className="text-[13px] text-ink-2">
+        <p id={hintId} className="text-[0.8125rem] text-ink-2">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-[13px] font-semibold text-danger">
+        <p id={errorId} className="text-[0.8125rem] font-semibold text-danger">
           {error}
         </p>
       )}

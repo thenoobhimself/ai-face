@@ -16,6 +16,7 @@ import { randomId } from '@/shared/lib/id'
 import { createAnnouncer, getSpeech } from '@/shared/speech'
 import { useAiEvents } from '../hooks/useAiEvents'
 import { useWhepPlayer } from '../hooks/useWhepPlayer'
+import { announcementText } from '../lib/announcement'
 import { tracksToDetections } from '../lib/faceDetections'
 import { resolveEvent, type Recognition } from '../lib/recognition'
 import { createCorroborator } from '../lib/voiceMatch'
@@ -142,7 +143,12 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
 
     // One cooldown per person, whatever the source (face or voice): key = member.id.
     if (settings.audioEnabled) {
-      announcer.announce(member.id, member.displayName, settings.cooldownSeconds * 1000)
+      const text = announcementText(
+        member,
+        settings.announceProfile,
+        (r) => t.live.spokenRelation[r],
+      )
+      announcer.announce(member.id, text, settings.cooldownSeconds * 1000)
     }
   }
 

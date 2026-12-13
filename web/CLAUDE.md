@@ -123,7 +123,9 @@ src/
   person_ids not in the circle. A wrong name is worse than none.
 - **Speech:** `getSpeech()` (shared/speech) wraps `speechSynthesis` (fr-FR voice, max 2
   queued utterances, no-op if unsupported). `createAnnouncer` applies a per-person cooldown
-  (`settings.cooldownSeconds`); `settings.audioEnabled` gates it. Speech says the name only.
+  (`settings.cooldownSeconds`); `settings.audioEnabled` gates it. Spoken text = `announcementText` (`lib/announcement.ts`)
+  by `settings.announceProfile`: discreet (name), normal (+ relationship, default), assisted
+  (+ first memo note).
   Autoplay policy: speech needs one tap per page load. `/camera` shows "Activer le son"
   while `!isUnlocked()` (and audio is enabled): `enableSound()` speaks "Son activé", saves
   `audioEnabled`, starts the live. A `not-allowed` speech error locks it again.
@@ -176,6 +178,10 @@ src/
   `src/test/setup.ts`.
 - **Circle:** `useCircleMembers`, `useRenameMember`, `useRevokeMember` (revoke_member) in
   `features/circle/api/circle.ts`; mutations update the cache, then invalidate.
+- **Text size:** `settings.textSize` (normal/large/xlarge = 100/115/130% root font-size,
+  `shared/lib/textSize.ts`, applied by `useApplyTextSize` in AppLayout, restored at startup).
+  Use rem sizes (`text-[0.9375rem]`), never `text-[15px]`, so text follows the scale.
+- French strings use **tu** everywhere.
 - **Settings** save instantly (optimistic `useUpdateSettings`, rollback on error); no "Save"
   button. Switches use `role="switch"`, choices use `RadioCardGroup` (native radios).
   `useDeleteAccount` (delete_my_account) lives in `features/settings/api/account.ts`.

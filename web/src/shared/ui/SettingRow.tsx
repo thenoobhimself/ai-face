@@ -23,9 +23,9 @@ export function SettingRow({ label, hint, toggle, trailing, className }: Setting
   const id = useId()
   const text = (
     <span className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[15px] font-semibold text-ink">{label}</span>
+      <span className="text-[0.9375rem] font-semibold text-ink">{label}</span>
       {hint && (
-        <span id={`${id}-hint`} className="text-[13px] text-ink-2">
+        <span id={`${id}-hint`} className="text-[0.8125rem] text-ink-2">
           {hint}
         </span>
       )}

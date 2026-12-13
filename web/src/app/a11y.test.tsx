@@ -45,13 +45,13 @@ describe('accessibility (axe, WCAG 2.2 AA)', () => {
 
     renderApp(`/join/${token}`, { backend })
     await user.click(await screen.findByRole('button', { name: 'Découvrir et accepter' }))
-    await screen.findByRole('heading', { level: 1, name: 'Votre accord' })
+    await screen.findByRole('heading', { level: 1, name: 'Ton accord' })
     await expectNoA11yViolations()
 
     await user.click(screen.getByRole('checkbox', { name: /J’accepte que mon visage/ }))
     await user.click(screen.getByRole('checkbox', { name: /18 ans/ }))
     await user.click(screen.getByRole('button', { name: 'J’accepte' }))
-    await screen.findByRole('heading', { level: 1, name: 'Qui êtes-vous ?' })
+    await screen.findByRole('heading', { level: 1, name: 'Qui es-tu ?' })
     await expectNoA11yViolations()
   })
 

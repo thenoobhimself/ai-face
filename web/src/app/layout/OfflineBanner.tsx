@@ -8,7 +8,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-50 bg-sig-amber-soft px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] text-center text-[15px] font-semibold text-ink"
+      className="sticky top-0 z-50 bg-sig-amber-soft px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] text-center text-[0.9375rem] font-semibold text-ink"
     >
       {t.pwa.offline}
     </div>

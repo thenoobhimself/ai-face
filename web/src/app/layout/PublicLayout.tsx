@@ -11,7 +11,7 @@ export function PublicLayout() {
       <AmbientBackground />
       <SkipLink />
       <header className="mx-auto w-full max-w-lg px-5 pt-4">
-        <p className="text-[13px] font-bold text-accent">{t.app.name}</p>
+        <p className="text-[0.8125rem] font-bold text-accent">{t.app.name}</p>
       </header>
       <main id="main" className="flex-1">
         <Outlet />

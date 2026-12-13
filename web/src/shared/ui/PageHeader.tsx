@@ -38,7 +38,7 @@ export function PageHeader({
         </h1>
         {actions && <div className="shrink-0 pt-1">{actions}</div>}
       </div>
-      {subtitle && <p className="text-[14px] text-ink-2">{subtitle}</p>}
+      {subtitle && <p className="text-[0.875rem] text-ink-2">{subtitle}</p>}
     </header>
   )
 }

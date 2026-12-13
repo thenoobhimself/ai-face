@@ -34,7 +34,7 @@ export function ListRow({
   className,
 }: ListRowProps) {
   const classes = cn(
-    'glass flex min-h-[72px] w-full items-center gap-3.5 rounded-card px-4 py-3 text-left',
+    'glass flex min-h-18 w-full items-center gap-3.5 rounded-card px-4 py-3 text-left',
     (to !== undefined || onClick) && 'transition hover:bg-white active:scale-[0.99]',
     className,
   )
@@ -43,10 +43,12 @@ export function ListRow({
       {leading}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-name font-semibold text-ink">{title}</span>
-        {subtitle && <span className="truncate text-[13px] text-ink-2">{subtitle}</span>}
+        {subtitle && <span className="truncate text-[0.8125rem] text-ink-2">{subtitle}</span>}
       </span>
       {typeof trailing === 'string' ? (
-        <span className="shrink-0 self-start pt-0.5 text-[12px] text-ink-subtle">{trailing}</span>
+        <span className="shrink-0 self-start pt-0.5 text-[0.75rem] text-ink-subtle">
+          {trailing}
+        </span>
       ) : (
         trailing
       )}

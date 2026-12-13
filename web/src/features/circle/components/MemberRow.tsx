@@ -21,15 +21,15 @@ export function MemberRow({ member }: { member: CircleMember }) {
     <Link
       to={paths.circleMember(member.id)}
       aria-label={t.circle.rowLabel(name, relationship.toLocaleLowerCase('fr-FR'), recognized)}
-      className="flex min-h-[60px] items-center gap-3 px-4 py-2 transition hover:bg-white focus-visible:-outline-offset-3"
+      className="flex min-h-15 items-center gap-3 px-4 py-2 transition hover:bg-white focus-visible:-outline-offset-3"
     >
       <Avatar name={name} color={member.color} size="md" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="truncate text-name font-semibold text-ink">{name}</span>
-          <span className="shrink-0 text-[13px] text-ink-2">{relationship}</span>
+          <span className="shrink-0 text-[0.8125rem] text-ink-2">{relationship}</span>
         </span>
-        {note && <span className="truncate text-[14px] text-ink-2">{note}</span>}
+        {note && <span className="truncate text-[0.875rem] text-ink-2">{note}</span>}
       </span>
       <span className="flex shrink-0 items-center gap-1.5 text-ink-2">
         {face && (

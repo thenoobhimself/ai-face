@@ -57,7 +57,10 @@ export function CirclePage() {
               aria-labelledby={`circle-${category}`}
               className="flex flex-col gap-2"
             >
-              <h2 id={`circle-${category}`} className="px-1 text-[15px] font-semibold text-ink-2">
+              <h2
+                id={`circle-${category}`}
+                className="px-1 text-[0.9375rem] font-semibold text-ink-2"
+              >
                 {t.circle.categories[category]}
               </h2>
               <ul className="divide-y divide-border overflow-hidden rounded-card glass">

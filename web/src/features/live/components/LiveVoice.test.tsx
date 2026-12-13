@@ -69,7 +69,7 @@ describe('Live session: voice', { timeout: 20_000 }, () => {
     const region = toast.closest('[aria-live="polite"]')!
     expect(region).toHaveAttribute('role', 'status')
     expect(region).toHaveTextContent('Sami parle, Famille')
-    expect(speak).toHaveBeenCalledExactlyOnceWith('Sami')
+    expect(speak).toHaveBeenCalledExactlyOnceWith('Sami, famille')
   })
 
   it('shares the announce cooldown between voice and face (one announcement per person)', async () => {
@@ -82,7 +82,7 @@ describe('Live session: voice', { timeout: 20_000 }, () => {
     socket.receive({ ...voice('p_demo_lina'), type: 'face', bbox: [0.4, 0.3, 0.5, 0.5] })
     socket.receive(voice('p_demo_lina'))
     expect(speak).toHaveBeenCalledTimes(2)
-    expect(speak).toHaveBeenLastCalledWith('Lina')
+    expect(speak).toHaveBeenLastCalledWith('Lina, ami')
   })
 
   it('stacks at most 2 speakers (newest first) and ignores people outside the circle', async () => {

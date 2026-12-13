@@ -34,7 +34,7 @@ export function HomePage() {
         />
       }
     >
-      <p className="text-[18px] text-ink-muted">{formatToday(now)}</p>
+      <p className="text-[1.125rem] text-ink-muted">{formatToday(now)}</p>
       <Card className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">{t.home.cameraStatus}</h2>

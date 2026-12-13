@@ -35,7 +35,7 @@ describe('Join (guest flow)', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Camille vous invite dans son cercle',
+        name: 'Camille t’invite dans son cercle',
       }),
     ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Découvrir et accepter' }))
@@ -50,14 +50,14 @@ describe('Join (guest flow)', () => {
 
     // Identity
     await user.click(await screen.findByRole('button', { name: 'Continuer' }))
-    expect(screen.getByLabelText('Votre prénom')).toHaveFocus()
-    await user.type(screen.getByLabelText('Votre prénom'), 'Nour')
+    expect(screen.getByLabelText('Ton prénom')).toHaveFocus()
+    await user.type(screen.getByLabelText('Ton prénom'), 'Nour')
     await user.click(screen.getByRole('radio', { name: 'Ami·e' }))
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
 
     // Photos (fallback picker): 3 minimum
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Photos de votre visage' }),
+      await screen.findByRole('heading', { level: 1, name: 'Photos de ton visage' }),
     ).toBeInTheDocument()
     const input = document.getElementById('photo-file') as HTMLInputElement
     await user.upload(input, [photo(1), photo(2)])
@@ -92,7 +92,7 @@ describe('Join (guest flow)', () => {
       await screen.findAllByRole('button', { name: 'Retirer mon accord' }).then((b) => b.at(-1)!),
     )
     expect(
-      await screen.findByText('Votre accord a été retiré et vos données supprimées.'),
+      await screen.findByText('Ton accord a été retiré et tes données supprimées.'),
     ).toBeInTheDocument()
     await second.services.auth.signIn(DEMO_CREDENTIALS)
     expect((await second.services.circle.listMembers()).some((m) => m.displayName === 'Nour')).toBe(
@@ -153,12 +153,12 @@ describe('Join (guest flow)', () => {
     await user.click(screen.getByRole('checkbox', { name: /18 ans/ }))
     await user.click(screen.getByRole('button', { name: 'J’accepte' }))
     await user.click(await screen.findByRole('button', { name: 'Continuer' }))
-    await user.type(screen.getByLabelText('Votre prénom'), 'Nour')
+    await user.type(screen.getByLabelText('Ton prénom'), 'Nour')
     await user.click(screen.getByRole('radio', { name: 'Ami·e' }))
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
 
     const input = (
-      await screen.findByRole('heading', { name: 'Photos de votre visage' })
+      await screen.findByRole('heading', { name: 'Photos de ton visage' })
     ).ownerDocument.getElementById('photo-file') as HTMLInputElement
     await user.upload(input, [photo(1), photo(2), photo(3)])
     await user.click(screen.getByRole('button', { name: 'Envoyer mes photos' }))
@@ -171,7 +171,7 @@ describe('Join (guest flow)', () => {
     await user.click(screen.getByRole('button', { name: 'Envoyer mes photos' }))
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Votre voix (facultatif)' }),
+      await screen.findByRole('heading', { level: 1, name: 'Ta voix (facultatif)' }),
     ).toBeInTheDocument()
     expect(acceptSpy).toHaveBeenCalledTimes(1)
     expect(acceptSpy.mock.calls[0]?.[0]).toMatchObject({ allowVoice: true })

@@ -69,6 +69,8 @@ export interface AccountService {
    * (POST /ai/enroll/voice), so the app never announces the wearer. Memory only.
    */
   createWearerTicket(): Promise<string>
+  /** The wearer's own voice is enrolled (a wearer voice template exists). */
+  hasWearerVoice(): Promise<boolean>
 }
 
 export interface Services {

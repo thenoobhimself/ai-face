@@ -162,7 +162,9 @@ export function FaceOverlay({ detections, videoRef, safeTop = 64, className }: F
                     className={cn(
                       'absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white bg-white/80 whitespace-nowrap text-ink shadow-glass backdrop-blur-md',
                       place === 'above' ? 'bottom-full mb-2' : 'top-full mt-2',
-                      known ? 'h-[34px] px-3 text-[14px]' : 'h-7 px-2.5 text-[12px] font-semibold',
+                      known
+                        ? 'h-[2.125rem] px-3 text-[0.875rem]'
+                        : 'h-7 px-2.5 text-[0.75rem] font-semibold',
                     )}
                   >
                     {s && <span className={cn('size-2 rounded-full', s.dot)} />}
@@ -173,7 +175,7 @@ export function FaceOverlay({ detections, videoRef, safeTop = 64, className }: F
                         {d.voiceMatch && (
                           <span
                             className={cn(
-                              'ml-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold',
+                              'ml-0.5 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-semibold',
                               s?.glow,
                               s?.text,
                             )}

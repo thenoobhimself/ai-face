@@ -1,14 +1,10 @@
 import { ServiceError } from '../errors'
 import type { SettingsService } from '../interfaces'
-import { DEFAULT_SETTINGS, type UserSettings } from '../types'
+import { DEFAULT_SETTINGS, isValidSettings, type UserSettings } from '../types'
 import { readDb, requireUserId, writeDb, type MockContext } from './db'
 
 function validate(s: UserSettings): void {
-  const okCooldown =
-    Number.isInteger(s.cooldownSeconds) && s.cooldownSeconds >= 5 && s.cooldownSeconds <= 600
-  if (!okCooldown || !['low', 'medium', 'high'].includes(s.sensitivity)) {
-    throw new ServiceError('validation')
-  }
+  if (!isValidSettings(s)) throw new ServiceError('validation')
 }
 
 export function createMockSettingsService(ctx: MockContext): SettingsService {

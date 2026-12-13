@@ -36,11 +36,11 @@ export function MemberNotes({ member }: { member: CircleMember }) {
         <h2 id="notes-title" className="text-lg font-bold">
           {t.circle.notesTitle}
         </h2>
-        <span role="status" className="text-[13px] text-ink-2">
+        <span role="status" className="text-[0.8125rem] text-ink-2">
           {update.isPending ? t.circle.notesSaving : saved ? t.circle.notesSaved : ''}
         </span>
       </div>
-      <p id="notes-hint" className="-mt-2 text-[14px] text-ink-2">
+      <p id="notes-hint" className="-mt-2 text-[0.875rem] text-ink-2">
         {t.circle.notesHint}
       </p>
       <div role="group" aria-labelledby="notes-title" className="flex flex-col gap-2">

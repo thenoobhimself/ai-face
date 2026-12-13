@@ -31,7 +31,7 @@ export function Chip({
   className,
 }: ChipProps) {
   const classes = cn(
-    'relative inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap',
+    'relative inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[0.8125rem] font-semibold whitespace-nowrap',
     active ? 'bg-accent text-accent-ink shadow-[0_4px_14px_rgb(15_118_110/0.25)]' : 'text-ink',
     !active && (overMedia ? 'glass-strong' : 'glass'),
     className,

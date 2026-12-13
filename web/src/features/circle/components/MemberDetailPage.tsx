@@ -95,7 +95,7 @@ export function MemberDetailPage() {
 
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-bold">{t.circle.recognitionTitle}</h2>
-        <ul className="flex flex-col gap-2 text-[16px]">
+        <ul className="flex flex-col gap-2 text-[1rem]">
           <li className="flex min-h-12 items-center gap-3">
             <Eye aria-hidden className="size-5 text-ink-2" />
             <span className="font-semibold">{t.circle.face}</span>

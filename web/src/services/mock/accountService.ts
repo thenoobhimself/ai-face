@@ -25,5 +25,12 @@ export function createMockAccountService(ctx: MockContext): AccountService {
       // The AI service in local mode has no enrollment endpoint (503): mock ticket only.
       return randomToken()
     },
+
+    async hasWearerVoice() {
+      await ctx.delay()
+      requireUserId(readDb(ctx))
+      // No enrollment in mock mode: the wearer voice is never recorded.
+      return false
+    },
   }
 }

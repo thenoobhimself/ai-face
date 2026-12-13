@@ -24,7 +24,7 @@ export function Alert({ tone = 'danger', children, className }: AlertProps) {
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-2 rounded-btn border px-4 py-3 text-[15px] font-semibold',
+        'flex items-start gap-2 rounded-btn border px-4 py-3 text-[0.9375rem] font-semibold',
         toneClass,
         className,
       )}

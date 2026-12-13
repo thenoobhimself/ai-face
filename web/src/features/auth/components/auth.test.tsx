@@ -58,9 +58,7 @@ describe('Register', () => {
 
     // New account: empty circle, own name in settings
     await user.click(screen.getByRole('link', { name: 'Cercle' }))
-    expect(
-      await screen.findByRole('heading', { name: 'Votre cercle est vide' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ton cercle est vide' })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Paramètres' }))
     expect(await screen.findByText('Nour')).toBeInTheDocument()
   })

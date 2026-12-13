@@ -7,7 +7,10 @@ import { UpdatePrompt } from '@/app/pwa/UpdatePrompt'
 import { createAppRouter } from '@/app/router'
 import { createServices } from '@/services/container'
 import '@/shared/pwa/installPrompt' // capture the install prompt as early as possible
+import { restoreTextSize } from '@/shared/lib/textSize'
 import './index.css'
+
+restoreTextSize() // before the first paint: no jump to the saved text size
 
 // Composition root: created once, outside React.
 const services = createServices()

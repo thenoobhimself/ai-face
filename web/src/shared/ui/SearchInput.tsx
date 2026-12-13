@@ -21,7 +21,7 @@ export function SearchInput({ label, value, onChange, className, ...rest }: Sear
         onChange={(e) => onChange(e.target.value)}
         enterKeyHint="search"
         autoComplete="off"
-        className="min-h-12 w-full rounded-btn glass pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle focus:border-accent"
+        className="min-h-12 w-full rounded-btn glass pr-4 pl-11 text-[0.9375rem] text-ink placeholder:text-ink-subtle focus:border-accent"
         {...rest}
       />
     </div>

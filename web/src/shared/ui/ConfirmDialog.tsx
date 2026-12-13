@@ -31,7 +31,7 @@ export function ConfirmDialog({
   const t = useT()
   return (
     <Dialog open={open} onClose={onCancel} title={title}>
-      <div className="text-[15px] text-ink-2">{children}</div>
+      <div className="text-[0.9375rem] text-ink-2">{children}</div>
       {error && <Alert>{error}</Alert>}
       <div className="flex flex-col gap-3">
         <Button

@@ -12,7 +12,7 @@ interface AvatarProps {
 
 const sizes = {
   sm: 'size-8 text-xs ring-2',
-  md: 'size-11 text-[15px] ring-2',
+  md: 'size-11 text-[0.9375rem] ring-2',
   lg: 'size-14 text-lg ring-2',
   xl: 'size-20 text-2xl ring-[3px]',
 }

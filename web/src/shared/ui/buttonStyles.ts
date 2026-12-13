@@ -28,7 +28,7 @@ const variants: Record<ButtonVariant, string> = {
 
 // Touch targets: md = 48px, lg = 56px. Never smaller.
 const sizes: Record<ButtonSize, string> = {
-  md: 'min-h-12 px-5 text-[15px]',
+  md: 'min-h-12 px-5 text-[0.9375rem]',
   lg: 'min-h-14 px-6 text-base',
 }
 

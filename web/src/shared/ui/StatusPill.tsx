@@ -37,7 +37,7 @@ export function StatusPill({
     <span
       role={live ? 'status' : undefined}
       className={cn(
-        'inline-flex min-h-8 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-ink',
+        'inline-flex min-h-8 items-center gap-2 rounded-full px-3 text-[0.8125rem] font-semibold text-ink',
         overMedia ? 'glass-strong' : 'glass',
         className,
       )}

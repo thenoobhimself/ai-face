@@ -333,11 +333,26 @@ describe('Supabase adapter: tables', () => {
       },
     })
     const next = await services.settings.updateSettings({ audioEnabled: false })
-    expect(next).toEqual({ audioEnabled: false, sensitivity: 'medium', cooldownSeconds: 30 })
+    expect(next).toEqual({
+      audioEnabled: false,
+      sensitivity: 'medium',
+      cooldownSeconds: 30,
+      announceProfile: 'normal',
+      textSize: 'normal',
+    })
     expect(calls[1]?.ops[0]).toEqual([
       'update',
       [{ settings: { cooldownSeconds: 30, future: 1, audioEnabled: false } }],
     ])
+  })
+
+  it('wearer voice state = a wearer template exists (owner-only read)', async () => {
+    const { services, calls } = fakeSupabase({
+      tables: { biometric_templates: [ok([{ id: 't1' }]), ok([])] },
+    })
+    await expect(services.account.hasWearerVoice()).resolves.toBe(true)
+    expect(calls[0]?.ops).toContainEqual(['eq', ['is_wearer', true]])
+    await expect(services.account.hasWearerVoice()).resolves.toBe(false)
   })
 
   it('protected calls without a session fail with unauthenticated', async () => {

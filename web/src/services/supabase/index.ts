@@ -20,6 +20,7 @@ import type {
 } from '../interfaces'
 import {
   DEFAULT_SETTINGS,
+  isValidSettings,
   defaultSignatureColor,
   MAX_NAME_LENGTH,
   normalizeNotes,
@@ -103,15 +104,13 @@ function toSettings(raw: Record<string, unknown>): UserSettings {
     audioEnabled: s.audioEnabled,
     sensitivity: s.sensitivity,
     cooldownSeconds: s.cooldownSeconds,
+    announceProfile: s.announceProfile,
+    textSize: s.textSize,
   }
 }
 
 function validateSettings(s: UserSettings): void {
-  const okCooldown =
-    Number.isInteger(s.cooldownSeconds) && s.cooldownSeconds >= 5 && s.cooldownSeconds <= 600
-  if (!okCooldown || !['low', 'medium', 'high'].includes(s.sensitivity)) {
-    throw new ServiceError('validation')
-  }
+  if (!isValidSettings(s)) throw new ServiceError('validation')
 }
 
 export function createSupabaseServices(db: SupabaseClient): Services {
@@ -374,6 +373,15 @@ export function createSupabaseServices(db: SupabaseClient): Services {
     async createWearerTicket() {
       const data = await rpc<{ ticket: string }>('create_wearer_ticket')
       return data.ticket
+    },
+
+    async hasWearerVoice() {
+      await requireUser()
+      // Owner-only by RLS (template_read); metadata column only.
+      const rows = await unwrap<{ id: string }[]>(
+        db.from('biometric_templates').select('id').eq('is_wearer', true).limit(1),
+      )
+      return rows.length > 0
     },
   }
 

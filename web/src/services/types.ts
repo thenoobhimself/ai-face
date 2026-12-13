@@ -122,6 +122,14 @@ export interface AcceptInvitationResult {
 
 export type Sensitivity = 'low' | 'medium' | 'high'
 
+export const TEXT_SIZES = ['normal', 'large', 'xlarge'] as const
+/** App-wide text size (root font-size scale). */
+export type TextSize = (typeof TEXT_SIZES)[number]
+
+export const ANNOUNCE_PROFILES = ['discreet', 'normal', 'assisted'] as const
+/** What is spoken: first name / + relationship / + first memo note. */
+export type AnnounceProfile = (typeof ANNOUNCE_PROFILES)[number]
+
 export interface UserSettings {
   /** Voice announcements on/off */
   audioEnabled: boolean
@@ -129,12 +137,30 @@ export interface UserSettings {
   sensitivity: Sensitivity
   /** Do not re-announce the same person within this many seconds */
   cooldownSeconds: number
+  /** Spoken content of an announcement */
+  announceProfile: AnnounceProfile
+  /** App-wide text size */
+  textSize: TextSize
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
   audioEnabled: true,
   sensitivity: 'medium',
   cooldownSeconds: 60,
+  announceProfile: 'normal',
+  textSize: 'normal',
+}
+
+/** Shared by every adapter: throws nothing, returns false if a value is out of range. */
+export function isValidSettings(s: UserSettings): boolean {
+  return (
+    Number.isInteger(s.cooldownSeconds) &&
+    s.cooldownSeconds >= 5 &&
+    s.cooldownSeconds <= 600 &&
+    ['low', 'medium', 'high'].includes(s.sensitivity) &&
+    (ANNOUNCE_PROFILES as readonly string[]).includes(s.announceProfile) &&
+    (TEXT_SIZES as readonly string[]).includes(s.textSize)
+  )
 }
 
 /** Business rules shared with the backend (DATABASE_TEAM_BRIEF). */

@@ -38,7 +38,7 @@ export function BottomNav() {
               end={item.end ?? false}
               className={({ isActive }) =>
                 cn(
-                  'group flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-[12px] font-semibold',
+                  'group flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-[0.75rem] font-semibold',
                   isActive ? 'text-accent' : 'text-ink-2 hover:text-ink',
                 )
               }

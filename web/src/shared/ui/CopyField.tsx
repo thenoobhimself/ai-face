@@ -30,7 +30,7 @@ export function CopyField({ label, value, copyLabel, copiedLabel }: CopyFieldPro
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-[15px] font-semibold">
+      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
         {label}
       </label>
       <input
@@ -38,7 +38,7 @@ export function CopyField({ label, value, copyLabel, copiedLabel }: CopyFieldPro
         readOnly
         value={value}
         onFocus={(e) => e.currentTarget.select()}
-        className="min-h-12 w-full truncate rounded-btn glass-nested px-4 text-[15px] text-ink-2"
+        className="min-h-12 w-full truncate rounded-btn glass-nested px-4 text-[0.9375rem] text-ink-2"
       />
       <Button variant="glass" fullWidth onClick={() => void copy()}>
         {copied ? copiedLabel : copyLabel}
