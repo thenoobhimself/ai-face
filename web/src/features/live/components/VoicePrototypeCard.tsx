@@ -2,7 +2,7 @@ import { Mic } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useT } from '@/shared/i18n'
 
-/** Listening lasts exactly this long (seconds) before the "coming soon" message. */
+/** Listening lasts exactly this long (seconds), then back to idle. */
 const LISTEN_SECONDS = 8
 
 const RING_SIZE = 96
@@ -10,16 +10,15 @@ const RING_STROKE = 8
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS
 
-type VoiceState = { step: 'idle' } | { step: 'listening'; left: number } | { step: 'done' }
+/** `ended`: back to idle after listening (announces "Écoute terminée"). */
+type VoiceState = { step: 'idle'; ended?: boolean } | { step: 'listening'; left: number }
 
 const secondaryButton =
   'inline-flex min-h-11 items-center justify-center rounded-btn border border-border bg-white px-6 text-[0.9375rem] font-semibold text-ink transition hover:bg-bg active:scale-[0.98]'
-const primaryButton =
-  'inline-flex min-h-11 items-center justify-center rounded-btn bg-accent px-6 text-[0.9375rem] font-semibold text-accent-ink transition hover:bg-accent-hover active:scale-[0.98]'
 
 /**
  * Home: UI-only prototype of voice recognition (no microphone, no audio, no AI call).
- * idle -> listening (8 s ring) -> done ("Bientôt disponible") -> idle.
+ * idle -> listening (8 s ring) -> idle ("Arrêter" cancels early).
  * The timer lives here and is cleared on cancel and unmount (leaving Home).
  */
 export function VoicePrototypeCard() {
@@ -30,12 +29,16 @@ export function VoicePrototypeCard() {
   const previousStep = useRef(state.step)
   const listening = state.step === 'listening'
 
-  // One tick per second while listening; cleared on cancel / done / unmount.
+  // One tick per second while listening; cleared on cancel / end / unmount.
   useEffect(() => {
     if (!listening) return
     const id = setInterval(() => {
       setState((s) =>
-        s.step !== 'listening' ? s : s.left <= 1 ? { step: 'done' } : { ...s, left: s.left - 1 },
+        s.step !== 'listening'
+          ? s
+          : s.left <= 1
+            ? { step: 'idle', ended: true }
+            : { ...s, left: s.left - 1 },
       )
     }, 1000)
     return () => clearInterval(id)
@@ -48,8 +51,8 @@ export function VoicePrototypeCard() {
     focusRef.current?.focus()
   }, [state.step])
 
-  const live =
-    state.step === 'listening' ? v.liveListening : state.step === 'done' ? v.liveSoon : ''
+  // "Écoute en cours" on start, "Écoute terminée" once back to idle (nothing on first render).
+  const live = state.step === 'listening' ? v.liveListening : state.ended ? v.liveDone : ''
 
   return (
     <section
@@ -122,25 +125,10 @@ export function VoicePrototypeCard() {
           <button
             ref={focusRef}
             type="button"
-            onClick={() => setState({ step: 'idle' })}
+            onClick={() => setState({ step: 'idle', ended: true })}
             className={secondaryButton}
           >
             {v.stop}
-          </button>
-        </>
-      )}
-
-      {state.step === 'done' && (
-        <>
-          <p className="text-[1.0625rem] font-extrabold text-accent-deep">{v.soonTitle}</p>
-          <p className="max-w-[17.5rem] text-[0.8125rem] text-ink-2">{v.soonBody}</p>
-          <button
-            ref={focusRef}
-            type="button"
-            onClick={() => setState({ step: 'idle' })}
-            className={primaryButton}
-          >
-            {v.ok}
           </button>
         </>
       )}

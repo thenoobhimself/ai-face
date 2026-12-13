@@ -90,12 +90,8 @@ export const fr = {
       listening: (s: number) => `J’écoute… ${s} s`,
       listeningHint: 'Laisse la personne parler',
       stop: 'Arrêter',
-      soonTitle: 'Bientôt disponible',
-      soonBody:
-        'Sans caméra, FACEConnect reconnaîtra tes proches à leur voix grâce au micro du téléphone ou de tes écouteurs.',
-      ok: 'Compris',
       liveListening: 'Écoute en cours',
-      liveSoon: 'Bientôt disponible',
+      liveDone: 'Écoute terminée',
     },
   },
   live: {

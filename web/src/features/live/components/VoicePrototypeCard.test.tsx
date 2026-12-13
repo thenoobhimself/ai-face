@@ -13,9 +13,10 @@ const tick = (ms: number) => {
 const live = () => document.querySelector('[aria-live="polite"]')
 
 describe('VoicePrototypeCard (UI only)', () => {
-  it('idle -> listening (8 s countdown) -> done -> idle', () => {
+  it('idle -> listening (8 s countdown) -> idle', () => {
     render(<VoicePrototypeCard />)
     expect(screen.getByText('Sans caméra, avec le micro du téléphone')).toBeInTheDocument()
+    expect(live()).toHaveTextContent('')
     fireEvent.click(screen.getByRole('button', { name: 'Reconnaissance vocale' }))
 
     expect(screen.getByText('J’écoute… 8 s')).toBeInTheDocument()
@@ -28,21 +29,21 @@ describe('VoicePrototypeCard (UI only)', () => {
     expect(screen.getByText('J’écoute… 1 s')).toBeInTheDocument()
     tick(1000)
 
-    expect(screen.getAllByText('Bientôt disponible').length).toBeGreaterThan(0)
-    expect(live()).toHaveTextContent('Bientôt disponible')
-    fireEvent.click(screen.getByRole('button', { name: 'Compris' }))
     expect(screen.getByRole('button', { name: 'Reconnaissance vocale' })).toHaveFocus()
-    expect(live()).toHaveTextContent('')
+    expect(screen.queryByText(/J’écoute/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Bientôt disponible')).not.toBeInTheDocument()
+    expect(live()).toHaveTextContent('Écoute terminée')
   })
 
-  it('"Arrêter" cancels and returns to idle (no "done" later)', () => {
+  it('"Arrêter" cancels and returns to idle', () => {
     render(<VoicePrototypeCard />)
     fireEvent.click(screen.getByRole('button', { name: 'Reconnaissance vocale' }))
     tick(3000)
     fireEvent.click(screen.getByRole('button', { name: 'Arrêter' }))
     expect(screen.getByRole('button', { name: 'Reconnaissance vocale' })).toBeInTheDocument()
+    expect(live()).toHaveTextContent('Écoute terminée')
     tick(10_000)
-    expect(screen.queryByText('Bientôt disponible')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reconnaissance vocale' })).toBeInTheDocument()
   })
 
   it('clears the timer when leaving Home (unmount)', () => {

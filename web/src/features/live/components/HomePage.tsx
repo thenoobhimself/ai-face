@@ -38,8 +38,8 @@ export function HomePage() {
       <p className="text-[1.125rem] text-ink-muted">{formatToday(now)}</p>
       <Card className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">{t.home.cameraStatus}</h2>
-          <StreamStatusBadge status={player.status} />
+          <h2 className="text-base font-bold">{t.home.cameraStatus}</h2>
+          <StreamStatusBadge status={player.status} variant="dot" />
         </div>
         {!active && <p className="text-ink-muted">{t.home.idleHint}</p>}
       </Card>
